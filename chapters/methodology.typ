@@ -244,7 +244,8 @@ The MVS algorithms are non-deterministic, thus the benchmarking requires repeate
 
 #figure(
   dimensioning-run-statistics-figure,
-  caption: [Run statistics of the dimensioning experiment. The lag-1 plots' correlations show that generally the runs are independent of each other both in terms of runtime and quality. The compacted sequence plots show the mean and variance of the runs.],
+  placement: auto,
+  caption: flex-caption([Run statistics of the dimensioning experiment. The lag-1 plots' correlations show that generally the runs are independent of each other both in terms of runtime and quality. The compacted sequence plots show the mean and variance of the runs.], [Dimensioning run statistics]),
 ) <fig-dimensioning-run-statistics>
 
 #ref(<eq-ci>) gives the 95% confidence interval for the mean of a cell after $n$ repetitions suggested by @kalibera_rigorous_benchmarking for the single-level experiment:
