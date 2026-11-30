@@ -274,7 +274,7 @@ A measurement bench is defined by a host system, a GPU and its driver, and a Doc
 
 ==== Deviations (open-source forks) and environment <sec:methodology-deviations>
 
-The measurement system consists of a fork from each measured lineage algorithm's open-source implementation. All forks contain a byte-identical bench timer that times the different phases of the algorithms, according to @table-timing-measurements. The bench timer can be enabled by an environment variable. The forks in the ACM lineage already synchronize after every CUDA kernel launch, so no commit was required for measuring kernel timings. CUMVS is asynchronous by default for its initialization kernels, so a commit was required to make these synchronous. The effect is negligible, measured on _delivery_area_ at 3200~px on 5 runs, the synchronization costed at most 0.04 seconds per run (0.03% of the wall time).
+The measurement system consists of a fork from each measured lineage algorithm's open-source implementation, published with the benchmark system @pelesz2026benchmark. All forks contain a byte-identical bench timer that times the different phases of the algorithms, according to @table-timing-measurements. The bench timer can be enabled by an environment variable. The forks in the ACM lineage already synchronize after every CUDA kernel launch, so no commit was required for measuring kernel timings. CUMVS is asynchronous by default for its initialization kernels, so a commit was required to make these synchronous. The effect is negligible, measured on _delivery_area_ at 3200~px on 5 runs, the synchronization costed at most 0.04 seconds per run (0.03% of the wall time).
 
 The measurement system creates a Docker image that contains all of the forks, ensuring that the environment matches between each method: CUDA 12.8 toolkit, clang-18 #box[C++] compiler, a statically linked OpenCV 4.12. All forks are compiled directly to native NVIDIA `sm_120` feature set. Furthermore, all forks keep their own defined compile flags: `-O3` on the host-side and `--use_fast_math --maxrregcount=128` on the device-side.
 
@@ -464,7 +464,7 @@ A _reliable_ pixel has a distinct cost minimum at its current depth and is updat
 
 === APD-MVS integration into CUMVS <sec:apd-cumvs>
 
-This section describes the integration process and the differences between the integrated and the original performance of APD-MVS. The work starts by integrating APD-MVS as a propagation backend into CUMVS, resulting in _CUMVS(APD)_. CUMVS already supports multiple backends and implements Gipuma- and ACMH-style propagation and allows for switching between the backends using a Command-Line Interface (CLI) flag. The first goal of the thesis is to achieve a seamless integration where the F1-score results are intact compared to the original APD-MVS implementation.
+This section describes the integration process and the differences between the integrated and the original performance of APD-MVS. The work starts by integrating APD-MVS as a propagation backend into CUMVS, resulting in _CUMVS(APD)_ @pelesz2026cumvsapd. CUMVS already supports multiple backends and implements Gipuma- and ACMH-style propagation and allows for switching between the backends using a Command-Line Interface (CLI) flag. The first goal of the thesis is to achieve a seamless integration where the F1-score results are intact compared to the original APD-MVS implementation.
 
 
 ==== Image-level view selection
