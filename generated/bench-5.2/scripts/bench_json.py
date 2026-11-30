@@ -180,6 +180,10 @@ def main():
         out["share_sum"] = float(sum(out["share"].values()))
         # the same classes in seconds over the scenes (sum over the scenes, mean of the repeats)
         out["class_s"] = {c: float(sum(tot.get(x, 0.0) for x in xs) / N_REP) for c, xs in CLASSES.items()}
+        # the PatchMatch phase over the scenes, per repeat, with its interval (Figure A')
+        pm_rep = pc[pc.category == "patchmatch"].groupby("repeat").self_s.sum()
+        assert len(pm_rep) == N_REP, (a, len(pm_rep))
+        out["pm_total_s"] = ci(pm_rep)
         # image passes per image: the same in every run of an arm
         ppi = (r.image_pass_count / r.n_images).round(9).unique()
         assert len(ppi) == 1 and float(ppi[0]).is_integer(), (a, ppi)
@@ -265,8 +269,8 @@ def main():
     v["facade_slowest_all"] = all(F[a]["slowest_scene"] == "facade" for a in full)
     v["lin_r_range"] = [min(F[a]["lin_r"] for a in full), max(F[a]["lin_r"] for a in full)]
 
-    def front(arms, tol, blocks):
-        pts = sorted(arms, key=lambda a: blocks[a]["wall_total_s"]["mean"])
+    def front(arms, tol, blocks, time="wall_total_s"):
+        pts = sorted(arms, key=lambda a: blocks[a][time]["mean"])
         fr, best = [], -1
         for a in pts:
             f = blocks[a][f"f1_{tol}"]["mean"]
@@ -298,6 +302,17 @@ def main():
         b = max(bs, key=lambda x: F[x]["wall_total_s"]["mean"])
         dom_by.setdefault(b, []).append(a)
     v["dominated_by_nearest"] = {b: sorted(xs, key=lambda x: F[x]["wall_total_s"]["mean"]) for b, xs in dom_by.items()}
+    # the same front with the PatchMatch phase alone as the cost (Figure A', section "Runtime breakdown")
+    pfr = front(full, "2cm", F, "pm_total_s")
+    v["pm_front"] = pfr
+    v["pm_front_by_tol"] = {t: front(full, t, F, "pm_total_s") for t in TOLS}
+    v["pm_front_steps"] = [dict(a=pfr[i], b=pfr[i + 1],
+                                d_f1_pp=100 * (F[pfr[i + 1]]["f1_2cm"]["mean"] - F[pfr[i]]["f1_2cm"]["mean"]),
+                                x_time=F[pfr[i + 1]]["pm_total_s"]["mean"] / F[pfr[i]]["pm_total_s"]["mean"])
+                           for i in range(len(pfr) - 1)]
+    v["pm_dominated_by"] = {a: [b for b in pfr if F[b]["pm_total_s"]["mean"] < F[a]["pm_total_s"]["mean"]
+                                and F[b]["f1_2cm"]["mean"] > F[a]["f1_2cm"]["mean"]]
+                            for a in full if a not in pfr}
     C = v["arms_common"]
     v["front_by_tol"] = {t: front(full, t, F) for t in TOLS}
     v["rank_by_tol"] = {t: sorted(full, key=lambda a: -F[a][f"f1_{t}"]["mean"]) for t in TOLS}

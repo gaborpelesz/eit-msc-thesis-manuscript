@@ -93,6 +93,14 @@ Within the PatchMatch phase alone, time does rise with F1 from ACMH through ACMM
 #assert(_pm(k.mp) > _pm(k.acmmp) and _t(k.mp).mean < _t(k.acmmp).mean, message: "MP-MVS against ACMMP changed: rewrite the paragraph")
 #assert(range(_chain.len() - 1).all(i => _pm(_chain.at(i)) < _pm(_chain.at(i + 1)) and _f(_chain.at(i)).mean < _f(_chain.at(i + 1)).mean) and _pm(k.apd) < _pm(k.dpe) and _pm(k.hpm) > _pm(k.mp) and _f(k.hpm).mean < _f(k.mp).mean, message: "the PatchMatch-phase ordering changed: rewrite the paragraph")
 
+#bench-figure("bench-tradeoff_pm",
+  [Mean F1 at 2~cm against the time of the PatchMatch phase over the #B.n_scenes scenes (log scale), with #B.ci_level_pct% intervals (smaller than the markers). Filled markers lie on the Pareto front on this cost. HPM-MVS++ is not shown.],
+  [Quality against PatchMatch time], "fig-bench-tradeoff-pm")
+
+#let _pf = B.pm_front
+#ref(<fig-bench-tradeoff-pm>) repeats #ref(<fig-bench-tradeoff>) with the PatchMatch phase as the cost. At 2~cm the front is #_pf.map(lab).join[ #sym.arrow.r ]. The two production implementations remain on it: CUMVS spends #big(_pm(k.cumvs))~s in PatchMatch against #big(_pm(k.acmm))~s for ACMM, the method it reimplements, and CUMVS(APD) \@ native #big(_pm(k.oursnat))~s against #big(_pm(k.apd))~s for APD-MVS. The PatchMatch phase therefore still carries part of the implementation cost, and the order along this front is closer to, but not purely, the algorithmic cost. // src: v.pm_front, v.arms.*.pm_total_s (= class_s.patchmatch)
+#assert(_pf == (k.acmh, k.cumvs, k.acmmp, k.mp, k.oursnat, k.dpe) and _pm(k.cumvs) < _pm(k.acmm) and _pm(k.oursnat) < _pm(k.apd), message: "the PatchMatch-phase front changed: rewrite the paragraph")
+
 
 == Memory <sec:bench-resources>
 

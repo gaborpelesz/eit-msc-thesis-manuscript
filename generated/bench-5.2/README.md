@@ -43,7 +43,7 @@ installs the packages pinned in the header of each script.
 | File | Writes | From |
 |---|---|---|
 | `scripts/bench_json.py` | `derived/numbers-bench.json`: every value of the section, the appendix and the figures | `data/*.csv`, and `../perf-4.3/derived/numbers-results.json` for the section 4.3 numbers it quotes; checks its results against `cells.csv` and `pareto.csv` and stops when a premise of the text no longer holds |
-| `scripts/fig_tradeoff.py`, `fig_scenes.py`, `fig_phases.py`, `fig_memory.py`, `fig_repeatability.py`, `fig_cumvs_apd.py` | `derived/figures/bench-<name>.svg` | `derived/numbers-bench.json` |
+| `scripts/fig_tradeoff.py`, `fig_tradeoff_pm.py`, `fig_scenes.py`, `fig_phases.py`, `fig_memory.py`, `fig_repeatability.py`, `fig_cumvs_apd.py` | `derived/figures/bench-<name>.svg` | `derived/numbers-bench.json` |
 | `scripts/arms.py` | — | The arm registry: key, label, group, order, colour and marker of every arm. |
 | `scripts/style.py` | — | The figure style, shared by the figure scripts; it uses the Latin Modern fonts in `template/fonts`. |
 

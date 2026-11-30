@@ -36,7 +36,7 @@ PERF43_JSON = $(PERF43)/derived/numbers-method.json
 # installs pandas, scipy and matplotlib from the header of each script). Nothing of it is committed.
 BENCH = generated/bench-5.2
 BENCH_JSON = $(BENCH)/derived/numbers-bench.json
-BENCH_FIGURES = $(addprefix $(BENCH)/derived/figures/bench-,$(addsuffix .svg,tradeoff scenes phases memory repeatability cumvs-apd))
+BENCH_FIGURES = $(addprefix $(BENCH)/derived/figures/bench-,$(addsuffix .svg,tradeoff tradeoff_pm scenes phases memory repeatability cumvs-apd))
 
 DATA = $(DIM_JSON) $(STAGE_JSON) $(PASS_JSON) $(KERNEL_JSON) $(PERF43_JSON) $(BENCH_JSON) $(BENCH_FIGURES)
 
