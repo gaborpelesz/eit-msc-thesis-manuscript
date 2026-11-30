@@ -929,7 +929,7 @@
             // \belowdisplayskip: measured 11.76pt less than Typst's sum
             let kind = ends.last().value
             let extra = if kind == repr(raw) { 8.6pt } else if kind == "equation" { -11.76pt } else { _float-heading-extra }
-            if e.page == h.page and h.y - e.y < above + calc.max(extra, 0pt) + 2pt { v(extra) }
+            if kind != none and e.page == h.page and h.y - e.y < above + calc.max(extra, 0pt) + 2pt { v(extra) }
           }
           // \@hangfrom: wrapped lines are indented under the title text
           let num-box = if num != none and it.level <= 3 {
@@ -994,14 +994,25 @@
         breakable: false, context {
           show figure: set block(above: 0pt, below: 0pt)
           let top = 25mm + _topskip-shift
-          if it.location().position().y < top + 0.5pt {
-            // a float at the top of a page: listings \medskip below the text
-            // top, images at the text top (the body starts _topskip-shift lower)
-            pad(top: if it.kind == raw { 4.85pt } else { -_topskip-shift }, it)
-          } else { it }
+          // a float at the top of a page: listings \medskip below the text
+          // top, images at the text top (the body starts _topskip-shift lower).
+          // Always wrap in pad (0pt when not at the top): a wrapper that comes
+          // and goes with the position changes the identity (location) of the
+          // figure and its caption, so their counters and the page counter
+          // would be read at a location missing from the previous layout.
+          let at-top = it.location().position().y < top + 0.5pt
+          pad(top: if not at-top { 0pt } else if it.kind == raw { 4.85pt } else { -_topskip-shift }, it)
         })
     } else { it }
     if float [#metadata(repr(it.kind))<elte-float-end>]
+  }
+  // A true float (place(float: true)) is not an [H] float: LaTeX separates
+  // it from the text by \textfloatsep (the clearance), not \intextsep. Its
+  // end marker is overridden with none, so the heading skip ignores it;
+  // otherwise the skip would depend on where the float lands (a layout cycle).
+  show place.where(float: true): it => {
+    show figure.where(kind: image).or(figure.where(kind: table)).or(figure.where(kind: raw)).or(figure.where(kind: "algorithm")): f => [#f#metadata(none)<elte-float-end>]
+    it
   }
 
   show figure.caption: it => context {
