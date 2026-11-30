@@ -16,7 +16,7 @@ The columns of the table are:
 - *Class*: the exactness class against the row before, established on the fused point cloud of every seed.
 - *Run*: the mean run time with this commit and all commits above it.
 - *Change*: the change of the run time against the row before, paired by seed, with its #_ab.ci_level_pct% confidence interval.
-- *$bold(Delta)$F1*: the difference in F1 at #_ab.decides_cm~cm against the row before over seeds #_ab.f1_seeds.first() to #_ab.f1_seeds.last(), for the rows that change the result. All intervals lie inside the margin of #sym.plus.minus#_ab.margin (#ref(<sec:perf-prop>)). For a row marked with †, the F1 of some seeds on one side of the pair comes from a row with the same point cloud, with only commits of class E0 in between, and not from a run of the row itself.
+- *$bold(Delta)$F1*: the difference in F1 at #_ab.decides_cm~cm against the row before over seeds #_ab.f1_seeds.first() to #_ab.f1_seeds.last(), for the rows that change the result. All intervals lie inside the margin of #sym.plus.minus#_ab.margin (#ref(<sec:methodology-cumvs-apd-perf>)). For a row marked with †, the F1 of some seeds on one side of the pair comes from a row with the same point cloud, with only commits of class E0 in between, and not from a run of the row itself.
 The last row repeats the last commit with fresh runs of the final image. // src: .dev/perf/thesis-4.3/thesis/chapters/figures/perf-ablation.typ (caption of the draft table); stack/ablation.md §3 ("bridged" seeds); stack/main-hash-map.md
 
 #perf-ablation-table
