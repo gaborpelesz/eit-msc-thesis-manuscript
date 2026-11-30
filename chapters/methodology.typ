@@ -174,7 +174,7 @@ This chapter introduces the core contributions of this thesis. First, #ref(<sec:
 
 == Benchmarking the state-of-the-art <sec:methodology-benchmarking>
 
-This section describes the evaluation of 10 MVS algorithms that were selected with the following considerations: all selected algorithms are building on the same concepts of PatchMatch-based stereo reconstruction (#ref(<sec:bg-pm-mvs>)) and they are top-performers on the ETH3D leaderboard (#ref(<sec:benchmark-dataset>)) as of writing the thesis. Furthermore, they all provide access to an open-source implementation on GitHub which was crucial for evaluating implementation performance and reproducing published results. The selected methods follow the lineage, described in #ref(<sec:literature_review-acm-lineage>), and contain
+This section describes the evaluation of 10 MVS algorithms that were selected with the following considerations: all selected algorithms are building on the same concepts of PatchMatch-based stereo reconstruction (#ref(<sec:bg-pm-mvs>)) and they are top-performers on the ETH3D leaderboard (#ref(<sec:bench-config>)) as of writing the thesis. Furthermore, they all provide access to an open-source implementation on GitHub which was crucial for evaluating implementation performance and reproducing published results. The selected methods follow the lineage, described in #ref(<sec:literature_review-acm-lineage>), and contain
 - ACM-family (ACMH, ACMP, ACMM, ACMMP): they establish the foundation on top of Gipuma that successors are building upon.
 - APD-MVS, HPM-MVS, and MP-MVS: three major works on top of the ACM-family, all choosing a different approach to improve the results.
 - DPE-MVS: APD-MVS successor extending the lineage.
@@ -183,15 +183,15 @@ This section describes the evaluation of 10 MVS algorithms that were selected wi
 
 /*APDe-MVS, DVP-MVS were considered but not chosen*/ 
 
-The benchmarking _forked_ the implementations and analyzes them through injected phase timers to gather as much information as possible. The algorithm implementations are treated as is with only essential and non-harmful deviations. Apart from the phase timers, the required changes are related to setup and compilation, described in #ref(<sec:methodology-deviations>).
+The benchmarking _forked_ the implementations and analyzes them through injected phase timers to gather as much information as possible. The algorithm implementations are treated as is with only essential and non-harmful deviations. Apart from the phase timers, the required changes are related to setup and compilation, described in #ref(<bench-system>).
 
 The benchmarking has two target measurements: runtime speed through *mean execution time*, and quality through ETH3D's *F1-score*.
 
-=== Configuration
+=== Configuration <sec:bench-config>
 
 ==== Dataset, selected scenes, and input resolution <sec:benchmark-dataset>
 
-The thesis uses the ETH3D dataset as the target for the evaluations. ETH3D fits the goals conveniently: it focuses directly on MVS algorithms and all selected methods have published results for the benchmark. The dataset features 13 scenes with provided ground-truth for a training set. It has a wide variety of indoor and outdoor scenes. The dataset consists of 7 scenes that have uniform-sized images and 6 scenes which have mixed-sized images. How the implementations prepare these images is described in #ref(<sec:bench-converter>).
+The thesis uses the ETH3D dataset as the target for the evaluations. ETH3D fits the goals conveniently: it focuses directly on MVS algorithms and all selected methods have published results for the benchmark. The dataset features 13 scenes with provided ground-truth for a training set. It has a wide variety of indoor and outdoor scenes. The dataset consists of 7 scenes that have uniform-sized images and 6 scenes which have mixed-sized images. How the implementations prepare these images is described under _Input conversion_ below.
 
 The algorithms can react very differently to scene differences#footnote[For example, in APD-MVS, large textureless areas require the heavy unreliable pixel computation in many pixels (see @table-kernel-breakdown)], thus including all scenes in the benchmarking is crucial. The native resolution of ETH3D images is $6221 times 4146$~px, with slight variation across different views. Most of the selected algorithms prefer to run on downsampled resolution and publish results with a capped image width of maximum 3200~px @acmh_acmm @acmp @acmmp @hpm @hpm_plusplus @mp_mvs, following the decision of @colmap_mvs. On the other hand, APD-MVS and DPE-MVS publish results primarily for native resolution @apd @dpe. Note that the resizing step is slightly different as CUMVS uses area averaging and other methods generally use bilinear interpolation with no anti-aliasing. Pixel-based fixed constant settings in the PatchMatch kernels change meaning with resolution, such as window size, sampling step size, geometric consistency limits, planar prior grid size, propagation reach. Therefore, the benchmarking keeps the problem of resizing to the authors' choice, and considers this step as part of their proposed reconstruction system.
 
@@ -231,7 +231,7 @@ The system thoroughly measures each execution through a diverse set of runtime m
 
 The methods are building on the same algorithmic blocks with the same or similar parameters to configure. All of them publish varying levels of quality and performance configurations in their papers. The thesis aims at a globally consistent setting for shared free-parameters and chooses to use any values from the papers where those values have been explicitly stated by the authors. These paper-stated values have been cross-verified with their respective implementation. For the benchmarking, explicitly stated values in the papers will override any deviation in implementation defaults. Apart from these, the benchmarking runs the implementations' own shipped converters and parameters.
 
-No reconstruction method states the number of source images explicitly in its paper. Some define 10 source images for only their memory and runtime comparison without explaining the choice @apd @tsar @dvp. The implementations all agree on a maximum of 20 sources per reference image, with the converter's view selection (#ref(<sec:bench-converter>)) doing the rest. The shipped converter was mostly copied over from project to project, thus the selected views are generally byte-identical.
+No reconstruction method states the number of source images explicitly in its paper. Some define 10 source images for only their memory and runtime comparison without explaining the choice @apd @tsar @dvp. The implementations all agree on a maximum of 20 sources per reference image, with the converter's view selection (see _Input conversion_ above) doing the rest. The shipped converter was mostly copied over from project to project, thus the selected views are generally byte-identical.
 
 ==== Benchmark dimensioning <sec:benchmark-dimensioning>
 
@@ -305,7 +305,7 @@ ACMM algorithm:
       - run median filter on resulting depth map
 */
 
-ACMM @acmh_acmm algorithm is an improved PatchMatch-based MVS algorithm (#ref(<sec:bg-modern-pm>)). A _reference image_ $I_r$ defines the image being updated, at each step of the algorithm. The image-level view selection first assembles image collections by assigning a set of _source images_ $S_r$ to each $I_r$, with varying number of images included $n = |cal(S)_r| <= 20$, that are observing the same part of the scene (#ref(<sec:bench-converter>)). Every pixel $p$ of $I_r$ carries a _plane hypothesis_ $theta_p$, which gives a depth and a surface normal estimate. $theta_p$ defines a slanted image window centered around $p$ called a _patch_, and predicts where the patch appears in each source image $I_j in S_r$. The _matching cost_ $rho_j (theta_p)$ defines a metric to evaluate how good is the mapping of this _patch_ using the plane hypothesis. The cost in ACMM calculates a bilaterally weighted Zero-mean Normalized Cross-Correlation (ZNCC) between two grayscale images and their patches using each pixel's intensity value. The algorithm uses $rho_j (theta_p) = 1 - "zncc"_j (theta_p)$ to define the cost from the correlation, i.e., 0 is a perfect match while 2 is the worst. The weighted mean is taken across $S_r$ to combine all costs.
+ACMM @acmh_acmm algorithm is an improved PatchMatch-based MVS algorithm (#ref(<sec:bg-modern-pm>)). A _reference image_ $I_r$ defines the image being updated, at each step of the algorithm. The image-level view selection first assembles image collections by assigning a set of _source images_ $S_r$ to each $I_r$, with varying number of images included $n = |cal(S)_r| <= 20$, that are observing the same part of the scene (input conversion, #ref(<sec:bench-config>)). Every pixel $p$ of $I_r$ carries a _plane hypothesis_ $theta_p$, which gives a depth and a surface normal estimate. $theta_p$ defines a slanted image window centered around $p$ called a _patch_, and predicts where the patch appears in each source image $I_j in S_r$. The _matching cost_ $rho_j (theta_p)$ defines a metric to evaluate how good is the mapping of this _patch_ using the plane hypothesis. The cost in ACMM calculates a bilaterally weighted Zero-mean Normalized Cross-Correlation (ZNCC) between two grayscale images and their patches using each pixel's intensity value. The algorithm uses $rho_j (theta_p) = 1 - "zncc"_j (theta_p)$ to define the cost from the correlation, i.e., 0 is a perfect match while 2 is the worst. The weighted mean is taken across $S_r$ to combine all costs.
 
 $ "Cost"(theta_p, w_p) = (sum_(j in S_r) w_p_j dot rho_j (theta_p)) / (sum_(j in S_r) w_p_j), $ <eq:acmm-cost>
 
@@ -331,7 +331,7 @@ The images of the scene are processed in a multi-scale image pyramid fashion fro
   )
 ] <alg:acmm-reconstruction>
 
-The core of the _ImagePass_ is the PatchMatch iterations running on device. The iterations are running the diffusion-like propagation introduced in #ref(<sec:bg-checkerboard>), where each pixel is considered red or black based on its position in the checkerboard pattern (see #ref(<fig-checkerboard>)a).
+The core of the _ImagePass_ is the PatchMatch iterations running on device. The iterations are running the diffusion-like checkerboard propagation introduced in #ref(<sec:bg-modern-pm>), where each pixel is considered red or black based on its position in the checkerboard pattern (see #ref(<fig-checkerboard>)a).
 
 #algorithm(caption: [ImagePass$(r, s, "phase")$: one reference image pass])[
   #algorithmic(
@@ -465,7 +465,7 @@ This section describes the integration process and the differences between the i
 
 ==== Image-level view selection
 
-CUMVS employs a slightly different strategy for view selection than the converter tool that many MVS forks use (#ref(<sec:bench-converter>)). The two implementations use completely opposite ordering for the images because CUMVS indexes images in line order from the input file, while APD's converter indexes images by sorted image IDs. The integration uses CUMVS ordering because the ordering had no measured effect on the quality.
+CUMVS employs a slightly different strategy for view selection than the converter tool that many MVS forks use (input conversion, #ref(<sec:bench-config>)). The two implementations use completely opposite ordering for the images because CUMVS indexes images in line order from the input file, while APD's converter indexes images by sorted image IDs. The integration uses CUMVS ordering because the ordering had no measured effect on the quality.
 
 ==== Depth-range calculation
 
@@ -495,7 +495,7 @@ Both implementations calculate the minimum and maximum allowed depth for each re
 
 ==== Re-encoded images
 
-The lineage's shipped converter script has a re-encoding bug described in #ref(<sec:bench-converter>). CUMVS ships with its own conversion and avoids the re-encode problem altogether therefore the results are not byte-identical.
+The lineage's shipped converter script has a re-encoding bug described in the input conversion part of #ref(<sec:bench-config>). CUMVS ships with its own conversion and avoids the re-encode problem altogether therefore the results are not byte-identical.
 
 ==== Device compile flags
 
@@ -542,7 +542,7 @@ During PatchMatch propagation, a single image's data structure stores its: color
  * The baseline is: https://github.com/gaborpelesz/production-apd-mvs/commit/cad21462540a71fb5cce8e5fc29793682fc10c11
  */
 
-The work continues by closely examining the performance characteristics of CUMVS(APD). First it depicts the contributing factors, then examines them carefully to find performance improvement opportunities. It analyzes the stages of the MVS algorithm that take the most time, and focuses on finding the best targets for optimization. The runtime decomposition uses *pipes* scene from ETH3D @eth3d_dataset which contains only 14 images, ideal for quick measurements. *office* and *playground* will be used to confirm that gains hold at scale. The former to support the claim on larger textureless surfaces, the latter to confirm on scenes with more textured objects. Finally, the result will be run across all scenes to show an overall improvement. The optimization attempts to focus on improvements that retain the F1-score of the algorithm. The F1 spread measured in #ref(<sec:benchmark-dimensioning>) serves as a baseline and the same benchmarking technique will be used to confirm quality stays around the mean.
+The work continues by closely examining the performance characteristics of CUMVS(APD). First it depicts the contributing factors, then examines them carefully to find performance improvement opportunities. It analyzes the stages of the MVS algorithm that take the most time, and focuses on finding the best targets for optimization. The runtime decomposition uses *pipes* scene from ETH3D @eth3d_dataset which contains only 14 images, ideal for quick measurements. *office* and *playground* will be used to confirm that gains hold at scale. The former to support the claim on larger textureless surfaces, the latter to confirm on scenes with more textured objects. Finally, the result will be run across all scenes to show an overall improvement. The optimization attempts to focus on improvements that retain the F1-score of the algorithm. The F1 spread measured in the benchmark dimensioning (#ref(<sec:bench-config>)) serves as a baseline and the same benchmarking technique will be used to confirm quality stays around the mean.
 
 #ref(<fig-run-breakdown>) shows the decomposition of a run with CUMVS(APD). A significant share is spent on *input loading/initialization* (\~14%), consisting of:
 - Converting unsigned integer images to 32-bit floating point images.

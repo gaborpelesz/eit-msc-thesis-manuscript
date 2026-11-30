@@ -100,7 +100,7 @@ PatchMatch Stereo was originally formulated for a rectified image pair @bleyer20
 
 $ rho_j (theta_p) = sum_(delta in cal(W)) (I_r (p + delta) - I_j (H_j (theta_p) (p + delta)))^2. $ <eq:pm-cost>
 
-Careful aggregation of the costs $rho_j (theta_p)$ over multiple source images is necessary, since occlusion or the camera's field-of-view may limit their observation on the point. Selecting the $K$ lowest costs @gipuma, or weighting the source images per pixel are both approaches for aggregation (@sec:pixelwise-view-selection).
+Careful aggregation of the costs $rho_j (theta_p)$ over multiple source images is necessary, since occlusion or the camera's field-of-view may limit their observation on the point. Selecting the $K$ lowest costs @gipuma, or weighting the source images per pixel are both approaches for aggregation (see view selection of @sec:bg-modern-pm).
 
 #place(auto, float: true, clearance: 22pt, patchmatch-figure)
 

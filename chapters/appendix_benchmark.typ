@@ -41,10 +41,10 @@
 
 
 #let _w = B.rep.worst_wall
-Every runtime cell of #labs(B.rep.wall_all_le1_arms) meets the #(1)% target of #ref(<sec:benchmark-dimensioning>)\; the cells that miss it belong to the capped methods, the widest being #lab(_w.arm) on #scene(_w.scene) with #sym.plus.minus#fix(_w.wall_hw_pct, 1)% (#ref(<fig-bench-repeatability>)). // src: v.rep (runs.csv, ok cells with 5 runs)
+Every runtime cell of #labs(B.rep.wall_all_le1_arms) meets the #(1)% target of the benchmark dimensioning (#ref(<sec:bench-config>))\; the cells that miss it belong to the capped methods, the widest being #lab(_w.arm) on #scene(_w.scene) with #sym.plus.minus#fix(_w.wall_hw_pct, 1)% (#ref(<fig-bench-repeatability>)). // src: v.rep (runs.csv, ok cells with 5 runs)
 
 #bench-figure("bench-repeatability",
-  [Half-width of the #B.ci_level_pct% confidence interval of every cell ($n = #B.n_rep$) relative to the cell mean, for (a) the runtime and (b) F1 at 2~cm; the line marks the #(1)% target of #ref(<sec:benchmark-dimensioning>).],
+  [Half-width of the #B.ci_level_pct% confidence interval of every cell ($n = #B.n_rep$) relative to the cell mean, for (a) the runtime and (b) F1 at 2~cm; the line marks the #(1)% target of the benchmark dimensioning (#ref(<sec:bench-config>)).],
   [Repeatability of the benchmark cells], "fig-bench-repeatability")
 
 
