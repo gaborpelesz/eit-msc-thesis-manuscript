@@ -260,7 +260,7 @@
     _t[(b) one sweep over the pixels of $I_r$],
   ),
   caption: flex-caption(
-    [PatchMatch multi-view stereo. (a) The scene from above. Every pixel $p$ of $I_r$ carries its own plane hypothesis $theta_p = (d_p, bold(n)_p)$, and the plane-induced homography $H_j (theta_p)$ maps the window of $p$ into the source images (blue). A fronto-parallel plane at the same depth (dashed) maps it onto different footprints (grey). (b) Every pixel in $C_r$ holds a plane, the grey intensity of a pixel stands for its depth $d_p$. In one iteration, the already updated left and upper neighbours pass their planes to $p$ as candidates (propagation). Pixels after $p$  hold random planes.],
+    [PatchMatch multi-view stereo. (a) The scene from above. Every pixel $p$ of $I_r$ carries its own plane hypothesis $theta_p = (d_p, bold(n)_p)$, and the plane-induced homography $H_j (theta_p)$ maps the window of $p$ into the source images (blue). A fronto-parallel plane at the same depth (dashed) maps it onto different footprints (grey). (b) Every pixel of $I_r$ holds a plane, the grey intensity of a pixel stands for its depth $d_p$. In one iteration, the already updated left and upper neighbours pass their planes to $p$ as candidates (propagation). Pixels after $p$  hold random planes.],
     [PatchMatch MVS],
   ),
 ) <fig-patchmatch>]
