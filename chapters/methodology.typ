@@ -12,7 +12,11 @@
 #import "figures/perf-prop-texels.typ": perf-prop-texels-figure
 #import "figures/perf-class-kernels.typ": perf-class-kernels-figure
 #import "figures/perf-common.typ": fix, pct, spell, signed, interval
-#import "figures/bench-common.typ": arm, k
+#import "figures/bench-common.typ": arm, k, bench
+#let _sp = bench.ours.speedup
+#assert(calc.round(_sp.lo) == calc.round(_sp.hi), message: "the rounded CUMVS(APD) speedup is not stable: reword")
+#let _cl43 = json("../generated/perf-4.3/derived/numbers-class.json").v.abl
+#assert(calc.round(_cl43.base_run_s / _cl43.stage.to_s) == 2, message: "the section 4.3 speedup no longer rounds to 2: reword")
 #let _apd_io = arm(k.apd).share.input_load + arm(k.apd).share.transfer + arm(k.apd).share.write
 
 // booktabs-style rules: top, below header, bottom; no vertical lines
@@ -171,7 +175,7 @@ the methodology section mainly contains the following in some way:
 - own implementation that shows and demosntrates improvements
 */
 
-This chapter introduces the core contributions of this thesis. First, #ref(<sec:methodology-benchmarking>) describes a benchmarking process that is being used to evaluate state-of-the-art MVS algorithms. It defines the configuration, the exact metrics being measured, the process to find out the number of necessary repeats, and the measurement system and hardware configuration. Following the rigorous benchmarking, #ref(<sec:methodology-cumvs-baseline>) examines APD-MVS and describes its integration into CUMVS, a production-ready third-party environment. The resulting integration serves as the baseline for performance optimizations that the thesis explores in #ref(<sec:methodology-cumvs-apd-perf>). The output of the integration and optimization is CUMVS(APD). The implementation improves the runtime performance 2x over the APD-MVS baseline, while achieving identical results in terms of quality.
+This chapter introduces the core contributions of this thesis. First, #ref(<sec:methodology-benchmarking>) describes a benchmarking process that is being used to evaluate state-of-the-art MVS algorithms. It defines the configuration, the exact metrics being measured, the process to find out the number of necessary repeats, and the measurement system and hardware configuration. Following the rigorous benchmarking, #ref(<sec:methodology-cumvs-baseline>) examines APD-MVS and describes its integration into CUMVS, a production-ready third-party environment. The resulting integration serves as the baseline for performance optimizations that the thesis explores in #ref(<sec:methodology-cumvs-apd-perf>). The output of the integration and optimization is CUMVS(APD). The implementation improves the runtime #calc.round(_sp.mean)#sym.times over the APD-MVS baseline, with a negligible (positive) change in quality.
 
 
 == Benchmarking the state-of-the-art <sec:methodology-benchmarking>
@@ -564,7 +568,7 @@ In total, input preprocessing, initialization kernel, propagation, and finalizat
 
 == CUMVS(APD) performance optimizations <sec:methodology-cumvs-apd-perf>
 
-This section describes the changes made to the CUMVS(APD) integration from #ref(<sec:apd-cumvs>), to showcase performance improvements that are simple yet effective. The work focuses on all four main contributors to execution time: the input loading, the anchor search, the propagation, and the finalization steps. As a result, the improvements together achieve 2x over the baseline with zero or negligible effect on the quality.
+This section describes the changes made to the CUMVS(APD) integration from #ref(<sec:apd-cumvs>), to showcase performance improvements that are simple yet effective. The work focuses on all four main contributors to execution time: the input loading, the anchor search, the propagation, and the finalization steps. As a result, the improvements together achieve #calc.round(_cl43.base_run_s / _cl43.stage.to_s)#sym.times over the baseline (#fix(_cl43.base_run_s, 1)~s to #fix(_cl43.stage.to_s, 1)~s on _pipes_) with zero or negligible effect on the quality.
 
 Note that the analysis of the baseline and the improvements were running on a development machine with RTX 5070 Ti (16~GiB), and an AMD Ryzen 9 5900XT, both with unlocked clocks. However, final benchmarking results in #ref(<ch-results>) are measured on the same benchmarking configuration as described in #ref(<bench-system>). All development runs used ETH3D _pipes_ at native resolution while the changes were verified on _office_ during evaluations. For evaluations the same bench timer measurements were used as in #ref(<apd-mvs-analysis>). For determinism, the seeds were controlled where possible instead of taking the GPU clock (#ref(<bench-system>)). The changes are classified into three exactness classes to report deviations in quality scores: 1. identical (*E0*); 2. identical up to floating-point rounding (*E1*), 3. results change (*E2*).
 
