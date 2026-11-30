@@ -6,7 +6,7 @@
 Modern Multi-View PatchMatch Stereo algorithms achieve highly accurate 3D reconstructions in large-scale environments. However, they all suffer from insufficient pixel information present on textureless surfaces. Their lack of completeness on textureless surfaces is compensated by extending methods with expensive and complex machinery such as multi-scale reconstruction @acmh_acmm, planar priors @acmp @acmmp, and finding reliable anchors @apd. The resulting reconstruction pipelines consist of several stages, requiring great care for their implementation. Furthermore, the added complexity introduce runtime overhead which is a critical element for real-world adaptibility of these methods @gipuma.
 
 
-The thesis benchmarked and analyzed 11 state-of-the-art PatchMatch algorithms of the same lineage, to understand how introducing more complex solutions change the quality and the runtime. By analyzing and performance optimizing a selected algorithm, the thesis have shown that the published runtime or memory usage values are subject to implementation inefficiencies.
+The thesis benchmarked and analyzed 10 state-of-the-art PatchMatch algorithms of the same lineage, to understand how introducing more complex solutions change the quality and the runtime. By analyzing and performance optimizing a selected algorithm (APD-MVS), the thesis have shown that the published runtime or memory usage values are subject to implementation inefficiencies.
 
 Published results omit rigorous explanations around which parts they measure when they conduct runtime comparison studies @mp_mvs @apd. Their evaluations contain noise from implementation inefficiencies and algorithmic complexity, and can lead to false claims or misleading conclusions (@ch-results).
 
