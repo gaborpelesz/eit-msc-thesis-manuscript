@@ -180,7 +180,7 @@ This chapter introduces the core contributions of this thesis. First, #ref(<sec:
 
 == Benchmarking the state-of-the-art <sec:methodology-benchmarking>
 
-This section describes the evaluation of 10 MVS algorithms that were selected with the following considerations: all selected algorithms are building on the same concepts of PatchMatch-based stereo reconstruction (#ref(<sec:bg-pm-mvs>)) and they are top-performers on the ETH3D leaderboard (#ref(<sec:bench-config>)) as of writing the thesis. Furthermore, they all provide access to an open-source implementation on GitHub which was crucial for evaluating implementation performance and reproducing published results. The selected methods follow the lineage, described in #ref(<sec:literature_review-acm-lineage>), and contain
+This section describes the evaluation of 10 MVS algorithms that were selected with the following considerations: all selected algorithms are building on the same concepts of PatchMatch-based stereo reconstruction (#ref(<sec:bg-pm-mvs>)) and they are top-performers on the ETH3D leaderboard @eth3d_leaderboard (#ref(<sec:bench-config>)) as of writing the thesis. Furthermore, they all provide access to an open-source implementation on GitHub which was crucial for evaluating implementation performance and reproducing published results. The selected methods follow the lineage, described in #ref(<sec:literature_review-acm-lineage>), and contain
 - ACM-family (ACMH, ACMP, ACMM, ACMMP): they establish the foundation on top of Gipuma that successors are building upon.
 - APD-MVS, HPM-MVS, and MP-MVS: three major works on top of the ACM-family, all choosing a different approach to improve the results.
 - DPE-MVS: APD-MVS successor extending the lineage.
@@ -222,7 +222,7 @@ The ETH3D dataset provides a small set of quality metrics for evaluating MVS alg
 - _Completeness_: the ratio of ground-truth points that have a reconstructed point within the same radius over all ground-truth points.
 - _F1 score_: the harmonic mean of accuracy and completeness, combining the two metrics into a single measure.
 
-The quality is measured at 1, 2, 5, 10, 20 cm radius evaluation thresholds, with 2 cm being the primary (the ETH3D default on their leaderboard).
+The quality is measured at 1, 2, 5, 10, 20 cm radius evaluation thresholds, with 2 cm being the primary (the ETH3D default on their leaderboard @eth3d_leaderboard).
 
 ==== Runtime metrics
 
@@ -280,7 +280,7 @@ The measurement system creates a Docker image that contains all of the forks, en
 
 ==== Hardware
 
-When selecting hardware for the benchmarking, the most important component for MVS evaluations is the GPU. The DVP-MVS paper claims that a mainstream GPU has 24~GiB VRAM. Nowadays, obtaining a graphics card with 24~GiB VRAM is hardly feasible. All methods use CUDA so only the top-of-the-line consumer-grade NVIDIA GPUs (3090, 4090, 5090) could be considered, or workstation-grade alternatives. Graphics cards with 12~GiB memory are much more accessible.
+When selecting hardware for the benchmarking, the most important component for MVS evaluations is the GPU. DVP-MVS @dvp, for example, was evaluated on RTX 3090 GPUs with 24~GB of memory. Nowadays, obtaining a graphics card with 24~GiB VRAM is hardly feasible. All methods use CUDA so only the top-of-the-line consumer-grade NVIDIA GPUs (3090, 4090, 5090) could be considered, or workstation-grade alternatives. Graphics cards with 12~GiB memory are much more accessible.
 
 The benchmarking system uses an NVIDIA 5070 GPU with 12~GiB VRAM. The benchmark explicitly states out-of-memory crash states (@sec:bench-resources). For the CPU, the system uses an AMD Ryzen 9 9950X3D 16-Core Processor and a Samsung SSD 990 EVO Plus 4TB for storage. The machine has 192~GiB DDR5 RAM, eventhough much fewer memory would suffice.
 
