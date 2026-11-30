@@ -471,7 +471,7 @@ CUMVS employs a slightly different strategy for view selection than the converte
 
 ==== Depth-range calculation
 
-Both implementations calculate the minimum and maximum allowed depth for each reference image and store them for the PatchMatch propagation step. Depth-range is used for the random initialization, a neighbor plane is only accepted if it is inside the range, and the random perturbation guesses are also drawn from the range. However, they use slightly different strategies to calculate the range. CUMVS projects *all* SfM sparse points into the reference camera, filters out those that are behind the camera, and calculates the 1st and 99th percentiles for a low and high range estimate, finally it widens the results by x0.75 and x1.25, respectively. APD-MVS finds only those SfM points that are inside the camera frustum. #ref(<tab:depth-range-f1>) shows the effects of using the two different approaches for depth-range calculation. The results show that using APD-MVS's frustum-based calculation gives significantly better F1-score results due to increasing the completeness over the scene. Therefore, the integration's depth-range strategy will follow APD-MVS.
+Both implementations compute a minimum and maximum depth for each reference image. The range bounds the random initialization and the random perturbations, and a neighbour's plane is accepted only if its depth lies inside it. The two take the range from different sparse points. CUMVS projects all SfM points into the reference camera, keeps those in front of it, takes the 1st and 99th percentiles of their depths and widens them by #sym.times\0.75 and #sym.times\1.25. APD-MVS uses only the points that the reference image observes (its track in the COLMAP model), takes the same percentiles and widens them twice, by #sym.times\0.75 and #sym.times\1.25 in its converter and by #sym.times\0.6 and #sym.times\1.2 in the binary, #sym.times\0.45 and #sym.times\1.5 in total. #ref(<tab:depth-range-f1>) compares the two rules on _pipes_. With APD-MVS's algorithm, its own rule raises F1 by 1.6 to 6.3 points at 5-20~cm and changes it by less than 0.5 points at 1-2~cm; with CUMVS's algorithm, the observed points are better at every tolerance. The integration keeps APD-MVS's rule, since its goal is to reproduce APD-MVS's algorithm.
 
 #figure(
   table(
@@ -481,17 +481,17 @@ Both implementations calculate the minimum and maximum allowed depth for each re
     inset: (x: 6pt, y: 4pt),
     table.hline(stroke: 0.8pt),
     table.header(
-      [*Backend*], [*SfM points*], [*1 cm*], [*2 cm*], [*5 cm*], [*10 cm*], [*20 cm*],
+      [*Algorithm*], [*Depth range*], [*1 cm*], [*2 cm*], [*5 cm*], [*10 cm*], [*20 cm*],
     ),
     table.hline(stroke: 0.5pt),
-    [APD-MVS], [`Frustum`],   [0.82261], [*0.87874*], [0.92546], [0.97870], [0.99207],
-    [APD-MVS], [`All`], [0.82687], [*0.87997*], [0.90874], [0.91946], [0.92919],
+    [CUMVS(APD)], [Observed, #sym.times\0.45/1.5], [0.823], [0.879], [0.925], [0.979], [0.992],
+    [CUMVS(APD)], [All, #sym.times\0.75/1.25], [0.827], [0.880], [0.909], [0.919], [0.929],
     table.hline(stroke: 0.3pt),
-    [CUMVS], [`Frustum`],   [0.72815], [*0.77528*], [0.80987], [0.83098], [0.84562],
-    [CUMVS], [`All`], [0.69696], [*0.74122*], [0.77097], [0.78589], [0.80350],
+    [CUMVS], [Observed, #sym.times\0.45/1.5], [0.728], [0.775], [0.810], [0.831], [0.846],
+    [CUMVS], [All, #sym.times\0.75/1.25], [0.697], [0.741], [0.771], [0.786], [0.804],
     table.hline(stroke: 0.8pt),
   ),
-  caption: [F1-score by tolerance on ETH3D _pipes_ (native resolution, 14 images) after the integration into CUMVS. Results are the mean of two runs, for each backend and depth-range strategy.],
+  caption: [F1 by tolerance on ETH3D _pipes_ (native resolution, 14 images) for the two depth-range rules, with APD-MVS's algorithm (CUMVS(APD)) and with CUMVS's own algorithm, both in the CUMVS frontend. Mean of two runs on the development machine, outside the final benchmark.],
 ) <tab:depth-range-f1>
 
 
