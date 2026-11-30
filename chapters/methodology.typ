@@ -12,6 +12,8 @@
 #import "figures/perf-prop-texels.typ": perf-prop-texels-figure
 #import "figures/perf-class-kernels.typ": perf-class-kernels-figure
 #import "figures/perf-common.typ": fix, pct, spell, signed, interval
+#import "figures/bench-common.typ": arm, k
+#let _apd_io = arm(k.apd).share.input_load + arm(k.apd).share.transfer + arm(k.apd).share.write
 
 // booktabs-style rules: top, below header, bottom; no vertical lines
 #let _rule(w) = table.hline(stroke: w)
@@ -531,7 +533,7 @@ APD-MVS builds its CUDA kernels using `--maxrregcount=128` and `--use_fast_math`
 
 ==== Intermediate artifacts storage: in-memory vs. disk <sec:apd-cumvs-inmemory>
 
-APD-MVS writes each image iteration's depths, normals and unreliable pixel masks to disk and reads them back in later passes. This host I/O takes up 22-23% of APD-MVS wall time. Meanwhile, CUMVS stores all images in-memory. Even though this is not a scalable approach, the integration first uses an in-memory storage to minimize deviation from default CUMVS behavior.
+APD-MVS writes each image iteration's depths, normals and unreliable pixel masks to disk and reads them back in later passes. On the final benchmark, input loading, host-device transfers and writing together take #pct(_apd_io, 1) of APD-MVS wall time, input loading alone #pct(arm(k.apd).share.input_load, 1) (#ref(<fig-bench-phases>)). Meanwhile, CUMVS stores all images in-memory. Even though this is not a scalable approach, the integration first uses an in-memory storage to minimize deviation from default CUMVS behavior. // src: v.arms.APD-MVS@native.share.{input_load,transfer,write} (numbers-bench.json)
 
 During PatchMatch propagation, a single image's data structure stores its: color and grayscale image (4 bytes / px), its depth map (4 bytes / px), its normal map (3 x 4 bytes / px), and its unreliable pixel map (1 byte / px). For a native resolution ETH3D image that is 516~MiB per image. Running CUMVS(APD) baseline integration on `pipes` scene peaks at 13.8 GiB host RAM usage.
 
@@ -574,15 +576,19 @@ Before any performance change, the integration fixes the upscaling of APD-MVS, w
 
 === Hiding the input loading and data transfers <sec:perf-input>
 
+#let _inp = json("../generated/perf-4.3/derived/numbers-input.json").v
+#let _cnt(n) = { let s = str(int(n)); if s.len() > 3 { s.slice(0, s.len() - 3) + "," + s.slice(s.len() - 3) } else { s } }
+#assert(_inp.abl.stage.from_s > _inp.abl.stage.to_s and _inp.h2h12.upsample_s > _inp.h14.upsample_s and _inp.base2.convert_faults_per_pass > _inp.h1.convert_faults_per_pass, message: "premise of the input-loading numbers changed")
+
 The input loading runs on the host while the GPU is idle and it is responsible for preparing the data for one reference image pass. This section removes most of the time spent on input loading by introducing four E0 changes.
 
-*Breakdown.* To see where the time goes, six region timers were placed inside the stage, each recording the minor page faults of the process at its boundaries. The timed run of the fixed base measured a total of 187.7s going to operations that are related to image data and their input/output. #ref(<fig-perf-input-regions>) shows the detailed breakdown. As a result, the whole run goes from 1106.1s to 926s, a *16%* improvement.
+*Breakdown.* To see where the time goes, six region timers were placed inside the stage, each recording the minor page faults of the process at its boundaries. The timed run of the fixed base measured a total of 187.7s going to operations that are related to image data and their input/output. #ref(<fig-perf-input-regions>) shows the detailed breakdown. As a result, the whole run goes from #fix(_inp.abl.stage.from_s, 1)~s to #fix(_inp.abl.stage.to_s, 1)~s, a *#pct(_inp.abl.stage.share, 0)* improvement (the mean of #spell(_inp.abl.n) seeded runs). // src: numbers-input.json v.abl.stage.{from_s,to_s,share}
 
 #place(auto, float: true, clearance: 22pt, perf-input-regions-figure)
 
 ==== Converting RGB images once, resizing once per scale
 
-The performance improvement attempt caches the images in the scene object that all image passes share instead of reloading at every iteration. Therefore, image conversion and resizing only happen at the first image pass of each scale. Sharing image data is safe because it is only read to be uploaded to the device. The cache costs about 1.34~GiB of host memory for the 14 full-resolution images of _pipes_, plus at most 0.34~GiB for one round's resized images. As expected from this trivial change, the results are significant. The time spent converting improved from 71.3s to 0.7s while the page faults per image pass improved from 198,000 to 16,000. Resizing improved from 17s to 0.1s. Inside the passes of the timed runs the region attributed to host work improved from 187.7s to 92.6s. The improvement is [+34, -12] lines changed in the source code. // commit 57c6261
+The performance improvement attempt caches the images in the scene object that all image passes share instead of reloading at every iteration. Therefore, image conversion and resizing only happen at the first image pass of each scale. Sharing image data is safe because it is only read to be uploaded to the device. The cache costs about 1.34~GiB of host memory for the 14 full-resolution images of _pipes_, plus at most 0.34~GiB for one round's resized images. As expected from this trivial change, the results are significant. The time spent converting improved from 71.3s to 0.7s while the minor page faults of the conversion per image pass fell from about #_cnt(calc.round(_inp.base2.convert_faults_per_pass, digits: -3)) to about #_cnt(calc.round(_inp.h1.convert_faults_per_pass, digits: -2)). Resizing improved from 17s to 0.1s. Inside the passes of the timed runs the region attributed to host work improved from 187.7s to 92.6s. The improvement is [+34, -12] lines changed in the source code. // commit 57c6261
 
 ==== More buffers reused
 
@@ -595,7 +601,7 @@ In the timed runs, the plane hypotheses decreased from 44.2s to 11.5s. The impro
 
 ==== Upscaling in parallel 
 
-All of the upscaling uses a shared templated function which is called multiple times such as for every depth map on initialization. A small improvement on top of it which makes the rescaling loop parallel improves the overall contribution from 6.1s to 0.7s. The improvement is only [+18,-10] lines changed in the source code.
+All of the upscaling uses a shared templated function which is called multiple times such as for every depth map on initialization. A small improvement on top of it which makes the rescaling loop parallel improves the overall contribution from #fix(_inp.h2h12.upsample_s, 1)~s to #fix(_inp.h14.upsample_s, 1)~s. The improvement is only [+18,-10] lines changed in the source code. // src: numbers-input.json v.h2h12.upsample_s, v.h14.upsample_s
 
 === Host-device data transfers
 
