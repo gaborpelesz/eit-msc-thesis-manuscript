@@ -1,4 +1,7 @@
 #import "../template/elteikthesis.typ": *
+#import "figures/bench-common.typ": bench
+#let _sp = bench.ours.speedup
+#assert(calc.round(_sp.lo) == calc.round(_sp.hi), message: "the rounded CUMVS(APD) speedup is not stable: reword the Conclusion")
 
 = Conclusion
 /*eredmenyek ertelmezese a teruleten, feldolgozni az eredmenyeket es ertelmezi az eredmenyeket*/
@@ -13,7 +16,7 @@ Published results omit rigorous explanations around which parts they measure whe
 
 One of the largest contributing factor to runtime was shown to be host-side data handling, and data transfers. The structure of the data handling is inherited across the methods as they share large parts of their codebases with each other. However, some methods load images multiple times to support multi-scale reconstruction, while others do not. The thesis' and an existing third-party's optimization work have both demonstrated that host-side ineffeiciencies can largely be eliminated by careful implementation. Furthermore, the runtime breakdown observes a steady increase in PatchMatch kernel time across the lineage, meanwhile the total runtime varied from method to method. Therefore, the thesis concludes that using PatchMatch kernel time alone would partially resolve the confusion.
 
-Selecting a specific method the presented optimization work improved 2x over the original implementation without impacting the quality in the slightest. Through the proposed optimized algorithm (_CUMVS(APD)_), the thesis demonstrated that more efficient algorithm implementations, and employing standard practices such as parallel traversal and more compact data structure choices, can recover substantial runtime in the PatchMatch kernels. Similar levels of improvements are expected for any method in the lineage, considering that all share the implementation structure, and analyzing the components of their runtime show similar parts being inefficient. Some of the demonstrated improvements are directly applicable to all methods across the lineage.
+Selecting a specific method the presented optimization work improved #calc.round(_sp.mean)#sym.times over the original implementation with negligible (positive) impact to quality. Through the proposed optimized algorithm (_CUMVS(APD)_), the thesis demonstrated that more efficient algorithm implementations, and employing standard practices such as parallel traversal and more compact data structure choices, can recover substantial runtime in the PatchMatch kernels. Similar levels of improvements are expected for any method in the lineage, considering that all share the implementation structure, and analyzing the components of their runtime show similar parts being inefficient. Some of the demonstrated improvements are directly applicable to all methods across the lineage.
 
 The thesis shows that selecting between the published algorithms proves difficult without a large initial investment for replicating published results and conducting a thorough analysis on the expected performance. This fact greatly reduces the real-world adaptibility of these methods. Although the thesis itself does not make a production-grade implementation readily available, it shall provide with more information to support this type of decision making.
 

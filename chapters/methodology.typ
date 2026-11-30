@@ -489,7 +489,7 @@ Both implementations compute a minimum and maximum depth for each reference imag
     [CUMVS], [All, #sym.times\0.75/1.25], [0.697], [0.741], [0.771], [0.786], [0.804],
     table.hline(stroke: 0.8pt),
   ),
-  caption: [F1 by tolerance on ETH3D _pipes_ (native resolution, 14 images) for the two depth-range rules, with APD-MVS's algorithm (CUMVS(APD)) and with CUMVS's own algorithm, both in the CUMVS frontend. Mean of two runs on the development machine, outside the final benchmark.],
+  caption: flex-caption([F1 by tolerance on ETH3D _pipes_ (native resolution, 14 images) for the two depth-range rules, with APD-MVS's algorithm (CUMVS(APD)) and with CUMVS's own algorithm, both in the CUMVS frontend. Mean of two runs on the development machine, outside the final benchmark.], [F1 by depth-range rule on _pipes_]),
 ) <tab:depth-range-f1>
 
 
