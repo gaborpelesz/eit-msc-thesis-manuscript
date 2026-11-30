@@ -55,11 +55,6 @@
 #include "chapters/background.typ"
 #include "chapters/literature_review.typ"
 #include "chapters/methodology.typ"
-
-/*
-showing and analysing benchmarking results. showing selected method and some deep analyses results (e.g., cuda kernels occupancy etc.)
-demonstrate our own implementation that fixes issues
-*/
 #include "chapters/results.typ"
 
 #include "chapters/conclusion.typ"

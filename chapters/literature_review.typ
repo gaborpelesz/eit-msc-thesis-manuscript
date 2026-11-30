@@ -93,9 +93,6 @@
 = Literature review <ch-litreview>
 
 
-/*
-- multiple hypotheses idea was coming from #todo[cite campbell2008_multiple_hypotheses.pdf], they established a Markov-Random Field (MRF) formulation allowing for multiple depth hypotheses per point including an unknown state. This to fight Ambiguous matching along the epipolar line.
-*/
 
 Several taxonomies exist to classify the approaches of MVS @seitz2006_mvs_evaluation @gipuma. First, there are two major scene representations of 3D: points and surfaces. Voxel-based reconstructions discretize the scene into a voxel grid volume @steinbrucker2014_volumetric_mapping and optionally fit meshes to extract surfaces @seitz1999_voxel_coloring. Their accuracy is bounded by the voxel grid's resolution @shen2013_patchmatch. Large-scale high-resolution reconstruction is difficult due to the cubic memory growth in the grid resolution @steinbrucker2014_volumetric_mapping @furukawa2015_mvs_tutorial which confines voxel methods to compact objects in a tight bounding box @shen2013_patchmatch. Surface evolution methods start from an initial geometric estimate of the imaged 3D object and iteratively deform the representation (such as a mesh, or a visual hull) to maximize photometric consistency @zaharescu2007_transformesh @furukawa2006_carved_visual_hulls @hernandez2004_silhouette_stereo_fusion. These methods require good initialization for the surfaces which doesn't scale well for larger scenes. Implicit geometry representations, such as level-sets, iteratively evolve a volumetric surface function until its projection minimizes photometric error and added geometric constraints (e.g., smooth curves). More modern approaches use learned Signed Distance Functions for an implicit representation @park2019_deepsdf.
 
@@ -136,51 +133,3 @@ The reimplementation comes with several algorithmic changes. It omits ACMM's joi
 == MVS benchmarks
 
 There are many influential benchmarks in the field of 3D reconstruction, each serving a different purpose. The Middlebury dataset @middlebury_dataset serves as the foundational work in creating a structured framework for evaluating two-view stereo algorithms. DTU MVS dataset @dtu_dataset uses a robotic arm to control the position of the camera. It provides no leaderboard to rank MVS algorithms and their performances. ETH3D @eth3d_dataset is a dataset with natural, large-scale scenes, high-resolution images, and provided ground-truth camera parameters to directly evaluate MVS algorithms for point cloud reconstruction. It showcases a leaderboard which is highly popular among MVS algorithms @eth3d_leaderboard. The leaderboard ranks by F1, and the runtimes it lists are reported by the submitters themselves. On the test set (accessed 1 December 2026), #_lb-zero of the #_lb-t.len() complete entries report 0~s and #_lb-big report 9999~s or more. ACMMP, HPM-MVS and DPE-MVS list $10^#calc.round(calc.log(_lb-of("ACMMP")))$~s and APD-MVS $10^#calc.round(calc.log(_lb-of("APD-MVS")))$~s. Tanks and Temples @tanks_and_temples_dataset focuses on full 3D pipeline evaluation thus an evaluation requires camera parameter estimation as the first step. However, its leaderboard features many MVS algorithms that use COLMAP as their SfM ground-truth @colmap_sfm. Both Tanks and Temples and ETH3D are actively used in published results. PatchMatch MVS methods report primarily on ETH3D @acmh_acmm @acmp @mp_mvs, and most recent ones on both benchmarks @acmmp @hpm @hpm_plusplus @apd @dpe @tsar @msp_mvs @dvp @dvp_plus_plus @apde, while learning-based MVS methods favor Tanks and Temples @yao2018_mvsnet @yao2019_rmvsnet @gu2020_casmvsnet.
-
-/*
-describes the lineage and selected methods that the thesis considers. shows and analyzes the algorithmic improvements and what added costs these have. Also analyzes the software source code a bit.
-
-also include
-- prior optimizaiton work on CUMVS -> third-party evidence that optimization headroom exists
-- lineage and code sharing evidence
-- maybe cost of each improvement (referring to the later benchmarking section)
-
-watch out for this not to blow up! we have a lot of methods, and deeply analysing all of them can take a lot of time. The focus should be on the methodology and the results sections instead of this!
-- consider analysing only a few key papers, and mentioning others that are less relevant
-  - acm family
-  - APD-MVS
-  - HPM-MVS
-  - (maybe MP-MVS or DPE-MVS)
-
-prior mvs efficiency work:
-- Bailer/Zheng parallel sweeps
-- Gipuma Checkerboard propagation
-- OpenMVS ACMH
-- SURE
-- CUMVS
-
-prior algorithmic cost cutting work as optimization
-- SURE (Stuttgart dense matching software built on SGM): an example from photogrammetry where efficiency engineering is what made dense matching practical
-  - SURE: Photogrammetric Surface Reconstruction from Imagery", LC3D Workshop, Berlin, 2012
-    - 21.1GB -> 1.3GB memory usage through optimization work
-  - "SURE - The ifp Software for Dense Image Matching", Photogrammetric Week '13, 2013.
-    - 36 (135 megapixels) aerial images in 4h 37min 
-
-prior algorithmic vs implementation work:
-- Leiserson 2020 (focusing on software optimizations and engineering of research). Python matrix multiply 25 552 s → 0.41 s, 62 806x from engineering alone.
-
-prior benchmarking culture:
-- "The Efficiency Misnomer" and "Green AI" show a similar trend in AI happening right now -> benchmarks and leaderboards competing only on quality disregarding cost and efficiency
-- Ethayarajh & Jurafsky, "Utility is in the Eye of the User" (EMNLP 2020) saying that highly inefficient models provide less utility to practitioners but not to a leaderboard, since it is a cost that only the former must bear. Also "To allow practitioners to better estimate a model's utility to them, we advocate for more transparency on leaderboards, such as the reporting of statistics that are of practical concern (e.g., model size, energy efficiency, and inference latency)."
-- Gipuma's 2015 complaint
-  - "Nevertheless, guided by the quality metrics used in standard benchmarks such as KITTI and Middlebury, most authors concentrate on accuracy and pay limited attention to scalability and runtime performance. Many existing algorithms become impractical when moving to larger sets of high-resolution images."
-  - This is a strong support saying that this is also what is happening in ETH3D with PatchMatch-based MVS, and efficiency and cost is not incentivized. Making these methods stand out in leaderboards but fail in real-world adaptability.
-    - Should introduce KITTI and Middlebury as two-view stereo benchmark before ETH3D
-    - Also Gipuma authors are included in ETH3D authors and they said that their 24MP images would encourage efficient methods, yet they rank only by F1 and stating the runtime is not crucial in submitting to them!
-    The ETH3D paper says more about efficiency than we had. It has four passages:
-      1. p. 1: the 24 MP images "encourage the development of memory and computationally efficient methods which can handle very large datasets."
-      2. p. 1: the video scenario "rewards efficient algorithms which can handle large amounts of data."
-      3. p. 7: the methods "take in the order of several minutes to an hour" on the video sequences, "underlining the need for more efficient algorithms".
-      4. p. 8, Conclusion: "One of these challenges is efficient processing of large amounts of data ... These challenges are far from being solved and there is significant room for improvement."
-    > In 2015, Gipuma's authors observed that benchmark metrics led authors to neglect runtime [p. 1]. Two of them co-authored ETH3D, whose paper names efficient processing of large data as an open challenge [p. 8], and the benchmark requests a runtime with every submission. It ranks by F1 alone, however, and as of 30 October 2026 the lineage's leading entries report placeholder runtimes. The challenge was posed but never scored.
-*/

@@ -131,49 +131,6 @@
 
 = Methodology <ch-methodology>
 
-/*
-types of research methodologies:
-- quantitative
-  - controlled benchmarking & experimental CS
-  - empirical performance analysis
-- qualitative
-  - A/B testing, empirical case studies, content analysis, interviews and think-aloud protocols
-- mixed methods
-  - start by qualitative, develop a tool and method and perform quantitative
-
-methodology / RQ:
-- RQ1
-  - main methodology: quantitative experimental (benchmarks) / deductive, math proofs (time complexity math maybe)
-  - define the algorithmic complexity for main algorithms, see whether their implementation performs according to this complexity model. We can understand how many operations we need to perform the specific task, and see how many operations we ended up needing in order to execute it (maybe)
-  - we need to find and show a single (or multiple) implementation inefficiency in one of the early methods, that other methods inherit and don't change
-    - this could be extended with bugs, like if the early method has a bug that the later method inherits
-  - there is a big assumption here: "... performance *decline* across successive patch-match MVS algorithms ..."
-    - this we need to answer with the controlled benchmarking that we did.
-- RQ2
-  - having found inefficiencies, describe why are they inefficient with specifics
-  - controlled benchmarking is one tool that we will use here
-- RQ3
-  - answer by showing
-  - then controlled benchmarking to prove the point
-- RQ4
-  - main methodology: Mixed Methods / Qualitative (try to get this from existing research instead of providing something new as we don't have time for this!)
-  - they should detail the complexity of their algorithm in their research paper, or have a section that focusing on runtime performance. They should also describe their hardware better. Today what they have is very superficial. They should also detail more how they were carrying out performance evaluations and comparing to other methods. Let's see the benchmarks but I think their measured performance is barely reproducible. Also they should detail the parameters they were using when carrying out the measurements, or if they are getting measurements for other methods then how did they gather those.
-    - Maybe find some papers that are good in terms of describing their performance characteristics
-  - software engineering:
-    - clean specified interface design
-    - modularize to fit into existing systems, e.g.
-      - CUMVS provides an OpenCV interface so it is easy to integrate into OpenCV projects
-      - why having a separate Python converter? Why not parse the COLMAP immediately? (CUMVS does this as well)
-    - why bury parameters inside the source code that are not exposed and can't be turned?
-    - common software engineering smells: main.h, hardcoded variables, etc.
-  - methodology (maybe):
-    - Systematic Literature Reviews
-
-the methodology section mainly contains the following in some way:
-- benchmarking
-- selected method deep analysis
-- own implementation that shows and demosntrates improvements
-*/
 
 This chapter introduces the core contributions of this thesis. First, #ref(<sec:methodology-benchmarking>) describes a benchmarking process that is being used to evaluate state-of-the-art MVS algorithms. It defines the configuration, the exact metrics being measured, the process to find out the number of necessary repeats, and the measurement system and hardware configuration. Following the rigorous benchmarking, #ref(<sec:methodology-cumvs-baseline>) examines APD-MVS and describes its integration into CUMVS, a production-ready third-party environment. The resulting integration serves as the baseline for performance optimizations that the thesis explores in #ref(<sec:methodology-cumvs-apd-perf>). The output of the integration and optimization is CUMVS(APD). The implementation improves the runtime #calc.round(_sp.mean)#sym.times over the APD-MVS baseline, with a negligible (positive) change in quality.
 
@@ -201,11 +158,7 @@ The thesis uses the ETH3D dataset as the target for the evaluations. ETH3D fits 
 
 The algorithms can react very differently to scene differences#footnote[For example, in APD-MVS, large textureless areas require the heavy unreliable pixel computation in many pixels (see @table-kernel-breakdown)], thus including all scenes in the benchmarking is crucial. The native resolution of ETH3D images is $6221 times 4146$~px, with slight variation across different views. Most of the selected algorithms prefer to run on downsampled resolution and publish results with a capped image width of maximum 3200~px @acmh_acmm @acmp @acmmp @hpm @hpm_plusplus @mp_mvs, following the decision of @colmap_mvs. On the other hand, APD-MVS and DPE-MVS publish results primarily for native resolution @apd @dpe. Note that the resizing step is slightly different as CUMVS uses area averaging and other methods generally use bilinear interpolation with no anti-aliasing. Pixel-based fixed constant settings in the PatchMatch kernels change meaning with resolution, such as window size, sampling step size, geometric consistency limits, planar prior grid size, propagation reach. Therefore, the benchmarking keeps the problem of resizing to the authors' choice, and considers this step as part of their proposed reconstruction system.
 
-/*
-Although it is interesting from an algorithm evaluation perspective to observe the behavior of the implementations at lower resolutions, it will also keep the choice of resizing to 3200px or keeping the native resolution parameter. 3D reconstruction software usually provide the ability to (either explicitly or implicitly through "quality" flags) rescale the images to a lower resolution to make the reconstruction faster. Some work also states that their have run at least part of their evaulations on lower resolutions #todo[cite!]. However, only CUMVS and MP-MVS provide a way to set the maximum image size externally, all the other methods' implementations compile this choice into the final program.
 
-Generally, production-grade scanning systems produce a stream of images at lower resolutions than they are captured in ETH3D. Otherwise, 3D reconstruction software usually provide the ability to (either explicitly or implicitly through "quality" flags) rescale the images to a lower resolution to make the reconstruction faster. Many papers also state that they have run at least part of their evaulations on lower resolutions #todo[cite!]. Thus, apart from the native resolution, the benchmark defines two downsampled variants at half (3200px width) and at quarter (1600px width) the resolution of the original images (around 6200px width). To minimize loss of image quality while preparing the dataset, the benchmarking system handles the rescaling using JPEG q100 4:4:4 re-encoding with Hamming windows for anti-aliasing.
-*/
 
 ==== Input conversion <sec:bench-converter>
 
@@ -296,20 +249,6 @@ This section starts with an overview of the ACMH/ACMM algorithm that serves as t
 
 === ACMM algorithm overview
 
-/*
-ACMM algorithm:
-- image-level view selection assembles image collections which consist of a reference image and N source images (neighbor images)
-- for each scale in the image pyramid scales
-  - if not first scale: upscale from previous
-  - go through all images with one photometric run, then all images with N geometric runs
-    - for each collection of images in each run:
-      - initialize planes and calculate initial cost
-        - if this is the first, then randomly initialize the planes, if not, assemble the planes from earlier depth and normal
-      - for each patchmatch propagation iteration:
-        - update black pixels
-        - update red pixels
-      - run median filter on resulting depth map
-*/
 
 ACMM @acmh_acmm algorithm is an improved PatchMatch-based MVS algorithm (#ref(<sec:bg-modern-pm>)). A _reference image_ $I_r$ defines the image being updated, at each step of the algorithm. The image-level view selection first assembles image collections by assigning a set of _source images_ $S_r$ to each $I_r$, with varying number of images included $n = |cal(S)_r| <= 20$, that are observing the same part of the scene (input conversion, #ref(<sec:bench-config>)). Every pixel $p$ of $I_r$ carries a _plane hypothesis_ $theta_p$, which gives a depth and a surface normal estimate. $theta_p$ defines a slanted image window centered around $p$ called a _patch_, and predicts where the patch appears in each source image $I_j in S_r$. The _matching cost_ $rho_j (theta_p)$ defines a metric to evaluate how good is the mapping of this _patch_ using the plane hypothesis. The cost in ACMM calculates a bilaterally weighted Zero-mean Normalized Cross-Correlation (ZNCC) between two grayscale images and their patches using each pixel's intensity value. The algorithm uses $rho_j (theta_p) = 1 - "zncc"_j (theta_p)$ to define the cost from the correlation, i.e., 0 is a perfect match while 2 is the worst. The weighted mean is taken across $S_r$ to combine all costs.
 
@@ -400,23 +339,11 @@ Thus, ACMH defines a voting scheme where a source image is likely to be drawn if
 
 === APD-MVS <apd-mvs-overview>
 
-/*
-- reliable/strong and unreliable/weak pixels: APD-MVS classifies each pixel as either of these two, and creates a classification mask for these.
-  - how do we actually define strong vs weak points?
-- APD-MVS has an extra step to handle weak points. In this extra step it alters the sampling such that the sampling is reaching for nearby strong pixels as anchor points.
-  - I approximately remember how we are searching for these anchors. I think we are dividing equally the circle around the pixel into circular sectors, and we are trying to find the closest anchor in each sector?
-  - I don't know what happens when we find these anchor points. Do we somehow interpolate between them, considering that whatever lies between them is plane, essentially implementing some kind of a planar prior? Or do we also consider their normals and we somehow fit a surface between the anchor points?
-    - note: could a monocular prior help in determining this surface? Marigold v2 seems to have good knowledge about how different objects are bending or layed out. (or trying to fit basic geometries line planes or cylinder?)
-*/
-
 
 APD-MVS @apd is an extension of ACMM @acmh_acmm focusing on textureless regions as their main contribution. It inherits the image-level view selection, the image pyramid multi-scale scheme, and the photometric and geometric PatchMatch passes. It claims that the main problem of traditional PatchMatch is the fixed window size where, in case of a textureless region, the cost profile does not have a distinct minimum around the true depth @apd. Therefore, APD-MVS assigns every pixel a _reliability_ state and updates the reliable and unreliable pixels separately.
 
 A _reliable_ pixel has a distinct cost minimum at its current depth and is updated by the traditional _UpdatePixel_ function (#ref(<alg:acmm-pixel>)). Initially, the algorithm classifies each pixel as reliable, thus the first iteration of PatchMatch is similar to ACMM. An _unreliable_ pixel uses a _deformable patch_ for matching#footnote[APD-MVS evaluates the ZNCC without the bilateral weights of ACMM, so every sample in a window has the same weight. The restrictive change remains unexplained in the paper. However, we can assume it is due to performance reasons given the high number of cost matching per unreliable pixel (@fig-perf-prop-cost).], where next to the regular patch window, equally large but sparser windows around nearby reliable pixels are defined. These reliable pixels, called _anchors_, are selected to lie on a common plane surrounding the pixel. This requires three additional components in the algorithm: the reliability evaluation, the adaptive patch deformation that selects the anchors, and a modified update for unreliable pixels.
 
-/* 
- * Disparity is used instead of depth, as depth would lead to uneven steps in pixel space across the views. They are just approximating the average disparity.
- */
 *Reliability evaluation.* The state of a pixel $p$ is derived from analyzing the cost profile along its viewing ray. Multiple samples around the depth of $p$ are taken in each direction, with steps defined in the average disparity across the reference and the source views. Only the source images from joint view selection result are taken. The matching cost is computed and aggregated for each step from the selected source images using ACMM @eq:acmm-cost. The cost profile is analyzed for local and global minima. There are multiple heuristics set up to classify the pixels, such as how many valleys the profile has, how close the estimated depth is to the depth with the global minimum, or whether the profile has a distinct minimum that the pixel can reach in a couple of iterations. Generally, reliable pixels show evidence for convergence, or the ability to converge in reasonable time. Unreliable pixels are described by several valleys, and no clear convergence.
 
 *Adaptive patch deformation* finds the anchor points for unreliable pixels in three stages:

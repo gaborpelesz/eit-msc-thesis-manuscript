@@ -25,9 +25,6 @@ DPE-MVS performs the best on the benchmark and it ranks first on #B.first_count.
 The quality improvements along the lineage come in the form of completeness (#ref(<lit:acmh>)). Over the 3200~px capped lineage methods the completeness ranges from #fix(B.lineage_comp_range.first(), 3) (ACMH) to #fix(B.lineage_comp_range.last(), 3) (MP-MVS), while accuracy stays between #fix(B.lineage_acc_range.first(), 3) and #fix(B.lineage_acc_range.last(), 3). The native runs trade accuracy for completeness, the accuracy of APD-MVS (#fix(arm(k.apd).acc_2cm.mean, 3)), and DPE-MVS (#fix(arm(k.dpe).acc_2cm.mean, 3)) is below that of every capped lineage method with a #(B.n_scenes)-scene value, and their completeness, #fix(arm(k.apd).comp_2cm.mean, 3), #fix(arm(k.dpe).comp_2cm.mean, 3) and #fix(arm(k.oursnat).comp_2cm.mean, 3), is the highest. Through CUMVS(APD) \@ 3200, the benchmark can observe the performance of APD-MVS's algorithm capped and compare it directly to other methods. At capped image width, it reaches a mean F1-score of #fix(_f(k.ours3200).mean, 3), #fix(-O.c3200_d_f1_on_pp.at("2cm"), 1)~pp below its native run and #ordinal(O.c3200_rank_capped) among the #spell(O.c3200_n_capped) capped methods. The accuracy and completeness of CUMVS(APD) \@ 3200 compared to its native run verify that accuracy is being traded for completeness at least with default settings. This gap was measured for one algorithm only, on one such setting, and it may not carry over to the other methods of the lineage. If it does, part of the difference between the methods evaluated at native resolution @apd @dpe and those capped at 3200~px comes from the input size and not from the algorithm itself. Reporting the input resolution with the results, and comparing methods at the same resolution where possible, would separate the two effects.
 // src: v.ours.c3200_d_f1_on_pp, c3200_rank_capped, c3200_n_capped
 #assert(O.c3200_d_f1_on_pp.at("2cm") < 0)
-/*
-it wasn't proven, but more accurate anchor points lead to more accurate plain fitting over textureless planar surfaces. This can improve the overall accuracy significantly, while
-*/
 
 
 CUMVS(APD) \@ native  F1-score closely matches APD-MVS. Its mean F1 at 2~cm, #fix(_f(k.oursnat).mean, 3), is #sci(O.d_f1_13.at("2cm"), 2)~pp above that of APD-MVS, the difference being in completeness (#signed(O.d_comp_13_pp, 2)~pp). Per scene (#ref(<fig-bench-cumvs-apd>)b), F1 at 2~cm is higher on #spell(O.d_f1_pos.len()) scenes, by at most #fix(O.d_f1_max, 2)~pp on #scene(O.d_f1_max_scene), and lower on none. On the other #spell(O.d_f1_zero.len()) the interval contains zero, and no interval reaches beyond #sym.plus.minus#fix(O.d_f1_absmax_ci, 2)~pp. // src: v.ours.d_f1_13 (Welch interval of the difference of the 13-scene means over the repeats), d_comp_13_pp, d_acc_13_pp; v.ours.scene.*.d_f1_2cm (Welch, per cell), d_f1_pos, d_f1_neg, d_f1_zero, d_f1_absmax_ci
@@ -120,29 +117,3 @@ HPM-MVS++ failed #_hp.n_failed of its #_hp.n_runs runs on the #spell(_hp.failed_
 On the host, the ACM methods and MP-MVS peak at about #fix(arm(k.acmh).peak_host_gib, 0)~GiB of memory, CUMVS at #fix(arm(k.cumvs).peak_host_gib, 0)~GiB, APD-MVS and DPE-MVS at #fix(arm(k.apd).peak_host_gib, 0)~GiB and HPM-MVS at #fix(arm(k.hpm).peak_host_gib, 0)~GiB. CUMVS(APD) peaks at #fix(arm(k.ours3200).peak_host_gib, 0)~GiB at 3200~px and #fix(arm(k.oursnat).peak_host_gib, 0)~GiB at native resolution, as it keeps the maps of every image in host memory (in-memory storage, #ref(<sec:apd-cumvs>)). // src: v.arms.*.peak_host_gib (peak_host_rss_mib)
 
 The speedup of CUMVS(APD) costs device memory on some scenes and saves it on others. CUMVS(APD) \@ native peaks higher than APD-MVS on #spell(O.mem_higher.len()) scenes and lower on the others. By design, CUMVS(APD) keeps the device copies of the views between passes and frees the least recently used ones only when a pass needs the room, so it trades free device memory for fewer uploads.
-
-/*
-== CUMVS(APD)
-
-- Notice, that there are many more micro-optimizations that was not implemented, such as parallel filling of the plane buffer. The goal of the thesis is to remain focused on times that matter, and provide minimal changes to achieve significant results on the overall runtime. The missed optimization opportunities show that there is still room for improvements.
-
-- Nowadays, traditional MVS algorithms are popular over learned methods due their superior accuracy stemming from strong multi-view geometry constraints. This thesis shows, that these methods can also come with promising runtime performance if small care is taken about their implementation. The modern MVS algorithms seem much slower than they are, and optimizations are targeting algorithmic behavior rather than exploring implementation options.
-*/
-
-// put the full benchmark result tables in the appendix
-
-/*
-
-- APD-MVS and DPE-MVS runs and publishes results at native ETH3D resolution. This must be a significant runtime hit for some F1 score percentage points. Supporting the claim of the thesis.
-- APDe-MVS carries out an ablation study for ACMM at 25% and at 100% the resolution. Did they modify the max_image_size parameter for their ACMM baseline so that the implementation actually uses the max image size? Or did they just use the implementation that auto resizes to 3200 width, \~50%? The benchmarking will show how far our ACMM runs are from their published results.
-  - NO! They probably used ACMM results at 25%, and without stating runtime, they showed quality results as a comparison where they used 100% as the resolution and stated that ACMM was also using 100%. This is misleading, they didn't run ACMM on their own, they instead stated ACMM numbers from ETH3D leaderboard which doesn't state the resolution, but because their implementation caps at 3200px and their paper states 3200px resize, it must be 25% width. ACMMP paper TABLE 4 also mentions this number and several other papers use this number as a reference. But then where are the actual 25% numbers are coming from for APDe-MVS and others?
-- DVP-MVS++ says "we downsample the images to half their original resolution in the ETH3D and Strecha datasets" for speed, but this is the resolution that everyone else was running on by default
-
-- MP-MVS claims in it's paper that it is 17% faster in depth estimation than ACMMP. This seems to check out.
-  - ACMH -> PatchMatch 26.2%; Fusion 41.8%; I/O 13.8%; Preprocessing 11.5%
-  - ACMMP -> PatchMatch 39.4%; Fusion 20.1%; I/O 25.6%; Preprocessing 6.3%
-    - --> (patch match is $381 * 39.4% = $ *150 sec*)
-  - MP-MVS PatchMatch 59.6%; Fusion 16.8%; I/O 10.8%; Preprocessing 7.5%
-    - --> (patch match is $307 * 59.6% = $ *182,9 sec*)
-
-*/
