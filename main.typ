@@ -12,7 +12,7 @@
   // nohyp: true,     // no hyphenation of words, probably never use
   // twoside: true,   // double sided format
   // draft: true,     // quicker draft compilation without rendering images, this doesn't matter in Typst as it is already fast
-  // final: true,     // set final to hide todos
+  final: true,     // set final to hide todos
   revision: sys.inputs.at("rev", default: none), // build stamp, passed by the Makefile and CI
 
   // Document's metadata
