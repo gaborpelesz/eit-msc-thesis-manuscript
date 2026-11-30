@@ -10,7 +10,7 @@
 #let _nb = B.native_vs_best_capped
 #let O = B.ours
 
-= Results & Discussion <ch-results>
+= Results <ch-results>
 
 The final benchmark evaluates the 10 selected methods and CUMVS(APD) with the protocol described in #ref(<sec:benchmark-dimensioning>). The benchmark includes all ETH3D training scenes with five repeats per method to ensure statistical significance. CUMVS(APD) was included at two resolutions, once capped at 3200px maximum image width, the setting that most methods use (_CUMVS(APD) \@ 3200px_), and once at native resolution (_CUMVS(APD) \@ native_) for comparison with its baseline, APD-MVS. During benchmarking, a total of 780 runs were carried out, of which 735 succeeded. The 45 failures are all HPM-MVS++ runs, caused by reaching the memory limit of the GPU (#ref(<sec:bench-resources>)). All per-scene values show the mean of the five repeats, unless stated otherwise. HPM-MVS++ completed only four scenes (_meadow_, _office_, _pipes_, _terrace_) and therefore it is compared on those scenes only. #ref(<table-bench-main>) collects the headline numbers of this section.
 
@@ -48,7 +48,7 @@ The format converters (which the runtime excludes) add #fix(B.convert_python_ran
 #assert(B.facade_slowest_all)
 #assert(B.power_max == B.energy_min and arm(k.acmm).input_load_s > 3 * _t(k.cumvs).mean, message: "premise of the energy or input-loading sentence changed")
 
-Cost does not grow monotonically with quality. MP-MVS is faster and reconstructs better according to the benchmark than ACMM, ACMMP, and HPM-MVS. MP-MVS takes #pct(1 - _t(k.mp).mean / _t(k.acmmp).mean, 0) less time than ACMMP, which confirms the stated speedup @mp_mvs. The CUMVS reimplementation of ACMM is #times(arm(k.acmh).x_cumvs, 1) faster than ACMH and #times(arm(k.acmm).x_cumvs, 1) faster than ACMM, with a higher F1 than both. The results reproduce the CUMVS claims exactly @fixstars2025cumvs#footnote[If CUMVS's hardware claims are also correct, a further observation is that the NVIDIA 5070 GPU performs an overall 34% better than the NVIDIA 3080 GPU.].
+The CUMVS reimplementation of ACMM is #times(arm(k.acmh).x_cumvs, 1) faster than ACMH and #times(arm(k.acmm).x_cumvs, 1) faster than ACMM, with a higher F1 than both. The results reproduce the CUMVS claims exactly @fixstars2025cumvs#footnote[If CUMVS's hardware claims are also correct, a further observation is that the NVIDIA 5070 GPU performs an overall 34% better than the NVIDIA 3080 GPU.].
 
 #bench-figure("bench-tradeoff",
   [Mean F1 at 2~cm against the total runtime over the #B.n_scenes scenes (log scale), with #B.ci_level_pct% intervals (smaller than the markers). Filled markers lie on the Pareto front. HPM-MVS++ is not shown.],
@@ -84,6 +84,14 @@ Fusion is the other large phase of the ACM methods: it takes #pct(_sh(k.acmh, "f
 Host-boundedness is measured twice, by the driver's utilization counter and by the phase timers (#ref(<fig-bench-phases>)b). Over the #B.idle_vs_outside_n methods that completed all scenes, the GPU-idle share and the share of runtime outside the PatchMatch phase correlate at $r = #fix(B.idle_vs_outside_r, 2)$ (input loading alone at $r = #fix(B.idle_vs_input_r, 2)$). The time an ACM method spends outside PatchMatch is largely time in which the GPU waits for the host. // src: v.idle_vs_outside_r, v.idle_vs_outside_n, v.idle_vs_input_r
 The host share is similar across the four ACM methods and smaller in MP-MVS and HPM-MVS. // src: v.acm4_idle_range, v.arms.mp/hpm.gpu_idle_share
 #ref(<sec:methodology-cumvs-apd-perf>) recovered a large part of the host cost on the same lineage. On CUMVS(APD), the improvements reduced the host-side time on _pipes_ from #fix(B.s43.host_base_s, 1)~s to #fix(B.s43.host_stack_s, 1)~s, and the kernel time by #pct(B.s43.kernel_saved_share, 0), without significant algorithmic changes (analysis runs on unlocked clocks, against the fixed base of #ref(<sec:perf-base>)). Because the ACM methods share this lineage and spend a larger share of their time on the host, the same improvements are expected to have similar effects.
+
+#let _pm(key) = arm(key).class_s.patchmatch
+#let _il(key) = arm(key).class_s.input_load
+#let _chain = (k.acmh, k.acmm, k.acmp, k.acmmp, k.mp)
+Cost does grow monotonically with quality if only the essential parts of the reconstruction are considered. MP-MVS reconstructs better than ACMM, ACMMP and HPM-MVS and its overall runs are shorter: it takes #pct(1 - _t(k.mp).mean / _t(k.acmmp).mean, 0) less total time than ACMMP. However, the saving is not in PatchMatch. The PatchMatch phase of MP-MVS takes #big(_pm(k.mp))~s against #big(_pm(k.acmmp))~s for ACMMP, #pct(_pm(k.mp) / _pm(k.acmmp) - 1, 0) more (#ref(<table-bench-phase-seconds>)). MP-MVS makes #arm(k.mp).passes_per_image passes per image where ACMMP makes #arm(k.acmmp).passes_per_image, so it loads its inputs less often, and input loading accounts for #pct((_il(k.acmmp) - _il(k.mp)) / (_t(k.acmmp).mean - _t(k.mp).mean), 0) of the difference between the two runtimes. The benchmark therefore reproduces the direction of the speedup stated for MP-MVS @mp_mvs (claimed 17% in depth map estimation) but locates it in the host code of the shared lineage and not as cheaper matching.
+Within the PatchMatch phase alone, time does rise with F1 from ACMH through ACMM, ACMP and ACMMP to MP-MVS, and from APD-MVS to DPE-MVS. The exception is HPM-MVS, which spends #big(_pm(k.hpm))~s for a lower F1 than MP-MVS. PatchMatch kernel is the phase that the optimization attempt of @sec:perf-prop could not eliminate, and is the essential component of the algorithms. Thus comparing against PatchMatch kernel times between algorithms are much more insightful.
+#assert(_pm(k.mp) > _pm(k.acmmp) and _t(k.mp).mean < _t(k.acmmp).mean, message: "MP-MVS against ACMMP changed: rewrite the paragraph")
+#assert(range(_chain.len() - 1).all(i => _pm(_chain.at(i)) < _pm(_chain.at(i + 1)) and _f(_chain.at(i)).mean < _f(_chain.at(i + 1)).mean) and _pm(k.apd) < _pm(k.dpe) and _pm(k.hpm) > _pm(k.mp) and _f(k.hpm).mean < _f(k.mp).mean, message: "the PatchMatch-phase ordering changed: rewrite the paragraph")
 
 
 == Memory <sec:bench-resources>
