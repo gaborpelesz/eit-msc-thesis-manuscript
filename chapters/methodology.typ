@@ -338,12 +338,10 @@ The core of the _ImagePass_ is the PatchMatch iterations running on device. The 
 #algorithm(caption: [ImagePass$(r, s, "phase")$: one reference image pass])[
   #algorithmic(
     (0, [load $I_r$ and $S_r$ with their cameras $C$ at scale $s$], emph[input loading]),
-    (0, [*if* $s$ is *not* the finest scale *then*]),
-    (1, [*for each* $r in {1, dots, N}$ *do* upsample $D_r$ and $N_r$ to scale $s$], none, <alg:acmm-upsample>),
     (0, [copy $C$, $I_r$, $S_r$, $D_r$, and $N_r$ to the device], emph[device upload]),
     (0, [*for each* pixel $p$ *in parallel do*], emph[initialization]),
-    (1, [*if* $"phase" = "\"photometric\""$ *then* $theta_p <-$ a random plane]),
-    (1, [*else* $theta_p <-$ the loaded plane]),
+    (1, [*if* $"phase" = "\"photometric\""$ *and* $s$ is the coarsest scale *then* $theta_p <-$ a random plane]),
+    (1, [*else* $theta_p <-$ the loaded plane (upsampled in a photometric pass)]),
     (1, [$c_p, V_p <-$ initial cost and selected views of $theta_p$]),
     (0, [*for* $t = 1, dots, T_"phase"$ *do*], emph[propagation]),
     (1, [*for each* black pixel $p$ *in parallel do* UpdatePixel$(p, t)$], none, <alg:acmm-black>),
