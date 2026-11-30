@@ -1,6 +1,16 @@
 #import "../template/elteikthesis.typ": *
 
 #import "@preview/cetz:0.4.2"
+#import "figures/perf-common.typ": fix
+
+// ETH3D test leaderboard, metric "Time [s]", snapshot of 2026-12-01 (generated/eth3d-leaderboard/README.md)
+#let _lb = csv("../generated/eth3d-leaderboard/time_test.csv")
+#let _lb-col = _lb.first().position(h => h == "high-res multi-view")
+#let _lb-t = _lb.slice(1).filter(r => r.at(_lb-col) != "").map(r => (r.first(), float(r.at(_lb-col))))
+#let _lb-of(name) = _lb-t.find(r => r.first() == name).last()
+#let _lb-zero = _lb-t.filter(r => r.last() == 0).len()
+#let _lb-big = _lb-t.filter(r => r.last() >= 9999).len()
+#assert(_lb-of("ACMMP") == _lb-of("HPM-MVS") and _lb-of("ACMMP") == _lb-of("DPE-MVS") and _lb-of("APD-MVS") > _lb-of("ACMMP"), message: "the ETH3D placeholder runtimes changed: reword")
 
 #let lineage-figure = [#figure(
   cetz.canvas(length: 1cm, {
@@ -125,7 +135,7 @@ The reimplementation comes with several algorithmic changes. It omits ACMM's joi
 
 == MVS benchmarks
 
-There are many influential benchmarks in the field of 3D reconstruction, each serving a different purpose. The Middlebury dataset @middlebury_dataset serves as the foundational work in creating a structured framework for evaluating two-view stereo algorithms. DTU MVS dataset @dtu_dataset uses a robotic arm to control the position of the camera. It provides no leaderboard to rank MVS algorithms and their performances. ETH3D @eth3d_dataset is a dataset with natural, large-scale scenes, high-resolution images, and provided ground-truth camera parameters to directly evaluate MVS algorithms for point cloud reconstruction. It showcases a leaderboard which is highly popular among MVS algorithms @eth3d_leaderboard. Tanks and Temples @tanks_and_temples_dataset focuses on full 3D pipeline evaluation thus an evaluation requires camera parameter estimation as the first step. However, its leaderboard features many MVS algorithms that use COLMAP as their SfM ground-truth @colmap_sfm. Both Tanks and Temples and ETH3D are actively used in published results. PatchMatch MVS methods report primarily on ETH3D @acmh_acmm @acmp @mp_mvs, and most recent ones on both benchmarks @acmmp @hpm @hpm_plusplus @apd @dpe @tsar @msp_mvs @dvp @dvp_plus_plus @apde, while learning-based MVS methods favor Tanks and Temples @yao2018_mvsnet @yao2019_rmvsnet @gu2020_casmvsnet.
+There are many influential benchmarks in the field of 3D reconstruction, each serving a different purpose. The Middlebury dataset @middlebury_dataset serves as the foundational work in creating a structured framework for evaluating two-view stereo algorithms. DTU MVS dataset @dtu_dataset uses a robotic arm to control the position of the camera. It provides no leaderboard to rank MVS algorithms and their performances. ETH3D @eth3d_dataset is a dataset with natural, large-scale scenes, high-resolution images, and provided ground-truth camera parameters to directly evaluate MVS algorithms for point cloud reconstruction. It showcases a leaderboard which is highly popular among MVS algorithms @eth3d_leaderboard. The leaderboard ranks by F1, and the runtimes it lists are reported by the submitters themselves. On the test set (accessed 1 December 2026), #_lb-zero of the #_lb-t.len() complete entries report 0~s and #_lb-big report 9999~s or more. ACMMP, HPM-MVS and DPE-MVS list $10^#calc.round(calc.log(_lb-of("ACMMP")))$~s and APD-MVS $10^#calc.round(calc.log(_lb-of("APD-MVS")))$~s. Tanks and Temples @tanks_and_temples_dataset focuses on full 3D pipeline evaluation thus an evaluation requires camera parameter estimation as the first step. However, its leaderboard features many MVS algorithms that use COLMAP as their SfM ground-truth @colmap_sfm. Both Tanks and Temples and ETH3D are actively used in published results. PatchMatch MVS methods report primarily on ETH3D @acmh_acmm @acmp @mp_mvs, and most recent ones on both benchmarks @acmmp @hpm @hpm_plusplus @apd @dpe @tsar @msp_mvs @dvp @dvp_plus_plus @apde, while learning-based MVS methods favor Tanks and Temples @yao2018_mvsnet @yao2019_rmvsnet @gu2020_casmvsnet.
 
 /*
 describes the lineage and selected methods that the thesis considers. shows and analyzes the algorithmic improvements and what added costs these have. Also analyzes the software source code a bit.
