@@ -427,7 +427,7 @@ A _reliable_ pixel has a distinct cost minimum at its current depth and is updat
 - $pi_p$ is tested as an additional hypothesis before the refinement.
 - The stored cost $c_p$ (#ref(<alg:acmm-pixel>)) is recomputed with the conventional cost at the end. The stored costs of all pixels thus remain conventional costs, which the sampling step of reliable pixels compares within a region. 
 
-#ref(<alg:apd-imagepass>) shows the modified image pass to account for the unreliable pixel propagation. It adds loading of the 
+#ref(<alg:apd-imagepass>) shows the modified image pass to account for the unreliable pixel propagation.
 
 #let _new = box(width: 1.1em, $star$)
 #let _old = box(width: 1.1em)
