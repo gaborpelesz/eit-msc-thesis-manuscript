@@ -17,6 +17,8 @@
 #assert(calc.round(_sp.lo) == calc.round(_sp.hi), message: "the rounded CUMVS(APD) speedup is not stable: reword")
 #let _cl43 = json("../generated/perf-4.3/derived/numbers-class.json").v.abl
 #assert(calc.round(_cl43.base_run_s / _cl43.stage.to_s) == 2, message: "the section 4.3 speedup no longer rounds to 2: reword")
+#let _dim = json("../generated/dimensioning/derived/run-statistics.json")
+#let _dim-fails(q) = _dim.rows.filter(r => r.at(q).r1_fails).len()
 #let _apd_io = arm(k.apd).share.input_load + arm(k.apd).share.transfer + arm(k.apd).share.write
 
 // booktabs-style rules: top, below header, bottom; no vertical lines
@@ -94,7 +96,7 @@
 #let resource-table = [#figure(
   kind: table,
   caption: flex-caption([
-    The resource measurements recorded for every run, each with a description. The host-side sampling frequency is 10Hz and is live during the container's lifetime. However, the RTX 5070's driver refresh for some metrics is only 2Hz. The interval column gives the effective resolution regardless of the host-side sampler's frequency. System scope includes every process across the system while process scope covers only the method's own processes.
+    The resource measurements recorded for every run, each with a description. The host-side sampling frequency is 10~Hz and is live during the container's lifetime. However, the RTX 5070’s driver refresh for some metrics is only 2~Hz. The interval column gives the effective resolution regardless of the host-side sampler's frequency. System scope includes every process across the system while process scope covers only the method's own processes.
   ], [Resource measurements recorded per run]),
   {
     set text(size: 9pt)
@@ -201,7 +203,7 @@ The MVS algorithms are non-deterministic, thus the benchmarking requires repeate
 #figure(
   dimensioning-run-statistics-figure,
   placement: auto,
-  caption: flex-caption([Run statistics of the dimensioning experiment. The lag-1 plots' correlations show that generally the runs are independent of each other both in terms of runtime and quality. The compacted sequence plots show the mean and variance of the runs.], [Dimensioning run statistics]),
+  caption: flex-caption([Run statistics of the dimensioning experiment, #_dim.rows.first().wall.n runs per cell in time order: lag-1 autocorrelation $r_1$ (grey band $plus.minus 2 slash sqrt(n)$) and drift over the series with its 95% interval, for wall time and F1 at 2~cm. The runs are generally independent: #_dim-fails("wall") of #_dim.rows.len() cells fail the autocorrelation test for wall time and #_dim-fails("f1") for F1.], [Dimensioning run statistics]),
 ) <fig-dimensioning-run-statistics>
 
 #ref(<eq-ci>) gives the 95% confidence interval for the mean of a cell after $n$ repetitions suggested by @kalibera_rigorous_benchmarking for the single-level experiment:
@@ -449,10 +451,10 @@ APD-MVS builds its CUDA kernels using `--maxrregcount=128` and `--use_fast_math`
     [F1 at 2 cm],     [0.877], [0.877], [0.877], [0.876],
     table.hline(),
   ),
-  caption: [
+  caption: flex-caption([
     Effect of device compiler flags on kernel time on CUMVS(APD). Measured on ETH3D _pipes_ at
     native resolution (6220 #sym.times 4141, 14 images). Times in seconds.
-  ],
+  ], [Effect of device compiler flags on kernel time]),
 ) <tab:apd-device-flags>
 
 
@@ -471,7 +473,7 @@ During PatchMatch propagation, a single image's data structure stores its color 
 
 The work continues by closely examining the performance characteristics of CUMVS(APD). First it depicts the contributing factors, then examines them carefully to find performance improvement opportunities. It analyzes the stages of the MVS algorithm that take the most time, and focuses on finding the best targets for optimization. The runtime decomposition uses the *pipes* scene from ETH3D @eth3d_dataset which contains only 14 images, ideal for quick measurements. The *office* and *playground* scenes will be used to confirm that gains hold at scale. The former supports the claim on larger textureless surfaces, the latter confirms it on scenes with more textured objects. Finally, the result will be run across all scenes to show an overall improvement. The optimizations focus on improvements that retain the F1-score of the algorithm. The F1 spread measured in the benchmark dimensioning (#ref(<sec:bench-config>)) serves as a baseline and the same benchmarking technique will be used to confirm that the quality stays around the mean.
 
-#ref(<fig-run-breakdown>) shows the decomposition of a run with CUMVS(APD). A significant share is spent on *input loading/initialization* (\~14%), consisting of:
+#ref(<fig-run-breakdown>) shows the decomposition of a run with CUMVS(APD). A significant share is spent on *input loading/initialization* (about 14%), consisting of:
 - Converting unsigned integer images to 32-bit floating point images.
 - Collecting the required cameras for the reference and source images.
 - Downsampling RGB images
@@ -479,9 +481,9 @@ The work continues by closely examining the performance characteristics of CUMVS
 
 #place(auto, float: true, clearance: 22pt, run-breakdown-figure)
 
-A similar amount of runtime share (\~15.6%) goes to the *PatchMatch initialization kernel*. #ref(<table-kernel-breakdown>) details the composition of this stage where it shows that finding the anchors for the unreliable pixels dominates. The *finalization* step includes the (re-)classification of pixels into reliable and unreliable, which takes up another 7% of the total runtime (`DepthToWeak` kernel).
+A similar amount of runtime share (about 15.6%) goes to the *PatchMatch initialization kernel*. #ref(<table-kernel-breakdown>) details the composition of this stage where it shows that finding the anchors for the unreliable pixels dominates. The *finalization* step includes the (re-)classification of pixels into reliable and unreliable, which takes up another 7% of the total runtime (`DepthToWeak` kernel).
 
-The largest contribution (\~50%) comes from the *propagation* itself. This is expected, as the propagation runs multiple iterations (1344 total calls compared to 224 initialization calls) and adds significant overhead to the unreliable pixels due to the added windows around the anchors. These new windows add more NCC evaluations and they are the main cost of runtime (@fig-perf-prop-cost). One update evaluates $(8 + 1 + 5) dot n = 14 n$ of them, and each compares an $11 times 11$ window sampled at every second pixel. That is $6 times 6 = 36$ samples, after warping it into the source image with the homography that the plane induces. An iteration updates every pixel once, so a photometric pass over a $W times H$ image with $n = 20$ and $T_"phase" = 3$ evaluates about $3 dot 14 dot 20 dot W H = 840 W H$ windows, and its initialization another $20 W H$.
+The largest contribution (about 50%) comes from the *propagation* itself. This is expected, as the propagation runs multiple iterations (1344 total calls compared to 224 initialization calls) and adds significant overhead to the unreliable pixels due to the added windows around the anchors. These new windows add more NCC evaluations and they are the main cost of runtime (@fig-perf-prop-cost). One update evaluates $(8 + 1 + 5) dot n = 14 n$ of them, and each compares an $11 times 11$ window sampled at every second pixel. That is $6 times 6 = 36$ samples, after warping it into the source image with the homography that the plane induces. An iteration updates every pixel once, so a photometric pass over a $W times H$ image with $n = 20$ and $T_"phase" = 3$ evaluates about $3 dot 14 dot 20 dot W H = 840 W H$ windows, and its initialization another $20 W H$.
 
 Note that the initialization, the propagation, and the finalization kernels run close to 4#sym.times the time of their previous scales, confirming that the runtime of the kernels scales linearly in the number of pixels processed. Finally, at the baseline completing a dense 3D reconstruction from a calibrated setup costs close to *80~s per image*.
 
@@ -534,7 +536,7 @@ In the timed runs, the plane hypotheses decreased from #fix(_inp.h1.planes_s, 1)
 
 All of the upscaling uses a shared templated function which is called multiple times such as for every depth map on initialization. A small improvement on top of it, which makes the rescaling loop parallel, improves the overall contribution from #fix(_inp.h2h12.upsample_s - _inp.h2h12.upsample_weak_s, 1)~s to #fix(_inp.h14.upsample_s - _inp.h14.upsample_weak_s, 1)~s. The improvement is only [+18, -10] lines changed in the source code. // src: numbers-input.json v.{h2h12,h14}.{upsample_s,upsample_weak_s}
 
-=== Host-device data transfers
+==== Host-device data transfers
 
 Data transfers around the kernels are the remaining largest contributors in this region. In the baseline implementation every image pass iteration allocates and uploads data to the device that is potentially already there, doing unnecessary work on the order of 2.7~GiB host-device data movement per iteration. Furthermore, the plane hypothesis results were unpacked sequentially into the depth and normal maps on the host-side.
 

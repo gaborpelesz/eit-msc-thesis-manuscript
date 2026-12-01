@@ -84,9 +84,9 @@
       content(at(i, -4), text(size: 7.5pt, fill: luma(80), str(y)))
     }
   }),
-  caption: [
-    The lineage from Gipuma onward by year of publication. Edges: solid, code fork (shared source tree); dashed, baseline credited in a paper or their open-source repository; Nodes: gray, included in benchmark; white, excluded; dashed border, not in the collection.
-  ],
+  caption: flex-caption([
+    The lineage from Gipuma onward by year of publication. Edges: solid, code fork (shared source tree); dashed, baseline credited in a paper or their open-source repository. Nodes: gray, included in benchmark; white, excluded; dashed border, not in the collection.
+  ], [The lineage from Gipuma onward by year of publication]),
   placement: auto,
 ) <fig-lineage>]
 

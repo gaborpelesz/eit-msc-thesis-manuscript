@@ -42,7 +42,7 @@
 // ---- arms ---------------------------------------------------------------------------------------
 #let A = bench.arms
 #let AC = bench.arms_common
-#let lab(key) = bench.registry.labels.at(key)
+#let lab(key) = box(bench.registry.labels.at(key)) // box: no line break inside a method name
 #let arm(key) = A.at(key)
 #let k = (
   acmh: "ACMH@3200-capped", acmp: "ACMP@3200-capped", acmm: "ACMM@3200-capped", acmmp: "ACMMP@3200-capped",

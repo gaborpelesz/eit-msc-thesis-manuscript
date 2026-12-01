@@ -22,7 +22,7 @@ SOURCE = HERE / "data" / "runs-dev0.csv"
 OUT = HERE / "derived" / "run-statistics.json"
 METHODS = ["ACMH", "ACMM", "ACMP", "ACMMP", "MP-MVS", "HPM-MVS", "HPM-MVS_plusplus", "APD-MVS", "DPE-MVS", "CUMVS"]
 SCENES = ["pipes", "meadow", "office"]
-LABEL = {"HPM-MVS_plusplus": "HPM-MVS++", "CUMVS": "CUMVS†"}
+LABEL = {"HPM-MVS_plusplus": "HPM-MVS++", "CUMVS": "CUMVS"}
 # column of the CSV, key in the JSON, unit of the drift
 QUANT = [("wall_time_s", "wall", "%"), ("f1_primary", "f1", "pp")]
 
