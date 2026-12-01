@@ -155,7 +155,7 @@ The benchmarking has two target measurements: runtime speed through *mean execut
 
 The thesis uses the ETH3D dataset as the target for the evaluations. ETH3D fits the goals conveniently: it focuses directly on MVS algorithms and all selected methods have published results for the benchmark. The dataset features 13 scenes with ground truth for the training set. It has a wide variety of indoor and outdoor scenes. The dataset consists of 7 scenes that have uniform-sized images and 6 scenes which have mixed-sized images. How the implementations prepare these images is described under _Input conversion_ below.
 
-The algorithms can react very differently to scene differences#footnote[For example, in APD-MVS, large textureless areas require the heavy unreliable pixel computation in many pixels (see @table-kernel-breakdown).], thus including all scenes in the benchmarking is crucial. The native resolution of ETH3D images is $6221 times 4146$~px, with slight variation across different views. Most of the selected algorithms prefer to run on downsampled resolution and publish results with a capped image width of maximum 3200~px @acmh_acmm @acmp @acmmp @hpm @hpm_plusplus @mp_mvs, following the decision of @colmap_mvs. On the other hand, APD-MVS and DPE-MVS publish results primarily for native resolution @apd @dpe. Note that the resizing step is slightly different as CUMVS uses area averaging and other methods generally use bilinear interpolation with no anti-aliasing. Pixel-based fixed constant settings in the PatchMatch kernels change meaning with resolution, such as window size, sampling step size, geometric consistency limits, planar prior grid size, propagation reach. Therefore, the benchmarking keeps the problem of resizing to the authors' choice, and considers this step as part of their proposed reconstruction system.
+The algorithms can react very differently to scene differences#footnote[For example, in APD-MVS, large textureless areas require the heavy unreliable pixel computation in many pixels (see @table-kernel-breakdown).], thus including all scenes in the benchmarking is crucial. The native resolution of ETH3D images is about $6220 times 4140$~px, with slight variation across different views. Most of the selected algorithms prefer to run on downsampled resolution and publish results with a capped image width of maximum 3200~px @acmh_acmm @acmp @acmmp @hpm @hpm_plusplus @mp_mvs, following the decision of @colmap_mvs. On the other hand, APD-MVS and DPE-MVS publish results primarily for native resolution @apd @dpe. Note that the resizing step is slightly different as CUMVS uses area averaging and other methods generally use bilinear interpolation with no anti-aliasing. Pixel-based fixed constant settings in the PatchMatch kernels change meaning with resolution, such as window size, sampling step size, geometric consistency limits, planar prior grid size, propagation reach. Therefore, the benchmarking keeps the problem of resizing to the authors' choice, and considers this step as part of their proposed reconstruction system.
 
 ==== Input conversion <sec:bench-converter>
 
@@ -206,16 +206,16 @@ The MVS algorithms are non-deterministic, thus the benchmarking requires repeate
 
 #ref(<eq-ci>) gives the 95% confidence interval for the mean of a cell after $n$ repetitions suggested by @kalibera_rigorous_benchmarking for the single-level experiment:
 
-$ overline(Y) plus.minus t_(0.975, n_b-1) dot s / sqrt(n) $ <eq-ci>
+$ overline(Y) plus.minus t_(0.975, n-1) dot s / sqrt(n) $ <eq-ci>
 
 where $overline(Y)$ is the sample mean, $s$ the sample standard deviation and
-$t_(0.975, n_b-1)$ is the Student's $t$ quantile with $n_b-1$ degrees of freedom.
+$t_(0.975, n-1)$ is the Student's $t$ quantile with $n-1$ degrees of freedom.
 
-The number of repetitions is the smallest $n$ whose half-width meets the target $E$. Taking into account the minimum suggested value for $n_b$ which is 5:
+The target is a half-width of $E = 1%$ of the cell mean. The number of repetitions is the smallest $n$, but at least the suggested minimum of 5, whose relative half-width meets it:
 
-$ n_b^* = min { n_b >= 5 : t_(0.975, n_b-1) dot s / sqrt(n_b) <= E } $ <eq-repeats>
+$ n^* = min { n >= 5 : t_(0.975, n-1) dot s / (sqrt(n) dot overline(Y)) <= E } $ <eq-repeats>
 
-The results for the 15 runs are shown in #ref(<fig-dimensioning-run-statistics>). The suggested minimum number of repetitions for the dimensioning is 30; however, 15 runs across all of the methods already take over 44 hours. Slightly more repetitions in the dimensioning would not lower the calculated $n_b$. During the dimensioning measurements there were 10 slow runs that were hit by CPU clock frequency changes or other unknown machine-related effects. Omitting these from the calculations $n_b = 5$ would land most of the results in $±1%$ of the mean wall time. Considering the already conducted amount of runs, this thesis accepts $5$ as a good estimate and will run the final benchmarking with this many repeats.
+The results for the 15 runs are shown in #ref(<fig-dimensioning-run-statistics>). The suggested minimum number of repetitions for the dimensioning is 30; however, 15 runs across all of the methods already take over 44 hours. During the dimensioning measurements there were 10 slow runs that were hit by CPU clock frequency changes or other unknown machine-related effects. With these omitted, $n = 5$ would land most of the results in $±1%$ of the mean wall time. Considering the already conducted amount of runs, this thesis accepts $5$ as a good estimate and will run the final benchmarking with this many repeats.
 
 
 === Measurement system <bench-system>
@@ -236,7 +236,7 @@ The benchmarking system uses an NVIDIA GeForce RTX 5070 GPU with 12~GiB VRAM. Th
 
 For controlling the experiments the 5070 GPU's streaming multiprocessor (SM) clock is locked at the card's base frequency: 2310~MHz. The card has a much higher boost frequency which it might not be able to sustain under the changing temperatures and the fluctuating power over the long benchmarking session which could negatively affect the results. The benchmarking requires that no other process runs on the GPU.
 
-Controlling the host requires pinning the containers to use CPU threads 0--7 and 16--23 because the 9950X3D's dual-CCD design has 96~MiB L3 cache for these 16 threads, while having only 32~MiB for the other 16. A method that is only running on the latter would be at a disadvantage compared to the others that run only on the former. Apart from this, the benchmark sets the CPU governor and the Energy Performance Preference (EPP) to performance mode. However, the CPU frequency scaling is left on as it did not provide significant differences in wall time on separately carried out experiments. However, the boost gave up to 9.3% improvement in runtime which is significant in the scale of the benchmarking. This agrees with public reviews @gamersnexus2025_9950x3d reporting that the 9950X3D holds its boost clocks under sustained all-core load.
+Controlling the host requires pinning the containers to use CPU threads 0--7 and 16--23 because the 9950X3D's dual-CCD design has 96~MiB L3 cache for these 16 threads, while having only 32~MiB for the other 16. A method that is only running on the latter would be at a disadvantage compared to the others that run only on the former. Apart from this, the benchmark sets the CPU governor and the Energy Performance Preference (EPP) to performance mode. CPU boost stays on, as in a separate experiment, a controlled host setting with boost off slowed the host-side phases and raised the wall time of ACMM and MP-MVS by 5.4% and 9.4%, without reducing the spread between repeats. This agrees with public reviews @gamersnexus2025_9950x3d reporting that the 9950X3D holds its boost clocks under sustained all-core load.
 
 == CUMVS(APD) baseline depiction <sec:methodology-cumvs-baseline>
 
@@ -481,7 +481,7 @@ The work continues by closely examining the performance characteristics of CUMVS
 
 A similar amount of runtime share (\~15.6%) goes to the *PatchMatch initialization kernel*. #ref(<table-kernel-breakdown>) details the composition of this stage where it shows that finding the anchors for the unreliable pixels dominates. The *finalization* step includes the (re-)classification of pixels into reliable and unreliable, which takes up another 7% of the total runtime (`DepthToWeak` kernel).
 
-The largest contribution (\~50%) comes from the *propagation* itself. This is expected, as the propagation runs multiple iterations (1344 total calls compared to 224 initialization calls) and adds significant overhead to the unreliable pixels due to the added windows around the anchors. These new windows add more NCC evaluations and they are the main cost of runtime (@fig-perf-prop-cost). One update evaluates $(8 + 1 + 5) dot n = 14 n$ of them, and each compares an $11 times 11$ window sampled at every second pixel. That is $6 times 6 = 36$ samples, after warping it into the source image with the homography that the plane induces. An iteration updates every pixel once, so a photometric pass over a $W times H$ image with $n = 20$ and $T_m = 3$ evaluates about $3 dot 14 dot 20 dot W H = 840 W H$ windows, and its initialization another $20 W H$.
+The largest contribution (\~50%) comes from the *propagation* itself. This is expected, as the propagation runs multiple iterations (1344 total calls compared to 224 initialization calls) and adds significant overhead to the unreliable pixels due to the added windows around the anchors. These new windows add more NCC evaluations and they are the main cost of runtime (@fig-perf-prop-cost). One update evaluates $(8 + 1 + 5) dot n = 14 n$ of them, and each compares an $11 times 11$ window sampled at every second pixel. That is $6 times 6 = 36$ samples, after warping it into the source image with the homography that the plane induces. An iteration updates every pixel once, so a photometric pass over a $W times H$ image with $n = 20$ and $T_"phase" = 3$ evaluates about $3 dot 14 dot 20 dot W H = 840 W H$ windows, and its initialization another $20 W H$.
 
 Note that the initialization, the propagation, and the finalization kernels run close to 4#sym.times the time of their previous scales, confirming that the runtime of the kernels scales linearly in the number of pixels processed. Finally, at the baseline completing a dense 3D reconstruction from a calibrated setup costs close to *80~s per image*.
 
@@ -508,29 +508,31 @@ Before any performance change, the integration fixes the upscaling of APD-MVS, w
 #let _inp = json("../generated/perf-4.3/derived/numbers-input.json").v
 #let _cnt(n) = { let s = str(int(n)); if s.len() > 3 { s.slice(0, s.len() - 3) + "," + s.slice(s.len() - 3) } else { s } }
 #assert(_inp.abl.stage.from_s > _inp.abl.stage.to_s and _inp.h2h12.upsample_s > _inp.h14.upsample_s and _inp.base2.convert_faults_per_pass > _inp.h1.convert_faults_per_pass, message: "premise of the input-loading numbers changed")
+#let _io(a) = a.in_pass_s + a.upload_s + a.unpack_s
+#let _bus(a) = a.upload_s + a.unpack_s
 
 The input loading runs on the host while the GPU is idle and it is responsible for preparing the data for one reference image pass. This section removes most of the time spent on input loading by introducing four E0 changes.
 
-*Breakdown.* To see where the time goes, six region timers were placed inside the stage, each recording the minor page faults of the process at its boundaries. The timed run of the fixed base measured a total of 187.7~s going to operations that are related to image data and their input/output. #ref(<fig-perf-input-regions>) shows the detailed breakdown. As a result, the whole run goes from #fix(_inp.abl.stage.from_s, 1)~s to #fix(_inp.abl.stage.to_s, 1)~s, a *#pct(_inp.abl.stage.share, 0)* improvement (the mean of #spell(_inp.abl.n) seeded runs). // src: numbers-input.json v.abl.stage.{from_s,to_s,share}
+*Breakdown.* To see where the time goes, six region timers were placed inside the stage, each recording the minor page faults of the process at its boundaries. The timed run of the fixed base measured a total of #fix(_io(_inp.base2), 1)~s going to operations that are related to image data and their input/output. #ref(<fig-perf-input-regions>) shows the detailed breakdown. As a result, the whole run goes from #fix(_inp.abl.stage.from_s, 1)~s to #fix(_inp.abl.stage.to_s, 1)~s, a *#pct(_inp.abl.stage.share, 0)* improvement (the mean of #spell(_inp.abl.n) seeded runs). // src: numbers-input.json v.abl.stage.{from_s,to_s,share}
 
 #place(auto, float: true, clearance: 22pt, perf-input-regions-figure)
 
 ==== Converting RGB images once, resizing once per scale
 
-The performance improvement attempt caches the images in the scene object that all image passes share instead of reloading at every iteration. Therefore, image conversion and resizing only happen at the first image pass of each scale. Sharing image data is safe because it is only read to be uploaded to the device. The cache costs about 1.34~GiB of host memory for the 14 full-resolution images of _pipes_, plus at most 0.34~GiB for one round's resized images. As expected from this trivial change, the results are significant. The time spent converting improved from 71.3~s to 0.7~s while the minor page faults of the conversion per image pass fell from about #_cnt(calc.round(_inp.base2.convert_faults_per_pass, digits: -3)) to about #_cnt(calc.round(_inp.h1.convert_faults_per_pass, digits: -2)). Resizing improved from 17~s to 0.1~s. Inside the passes of the timed runs the region attributed to host work improved from 187.7~s to 92.6~s. The improvement is [+34, -12] lines changed in the source code. // commit 57c6261
+The performance improvement attempt caches the images in the scene object that all image passes share instead of reloading at every iteration. Therefore, image conversion and resizing only happen at the first image pass of each scale. Sharing image data is safe because it is only read to be uploaded to the device. The cache costs about 1.34~GiB of host memory for the 14 full-resolution images of _pipes_, plus at most 0.34~GiB for one round's resized images. As expected from this trivial change, the results are significant. The time spent converting improved from #fix(_inp.base2.convert_s, 1)~s to #fix(_inp.h1.convert_s, 1)~s while the minor page faults of the conversion per image pass fell from about #_cnt(calc.round(_inp.base2.convert_faults_per_pass, digits: -3)) to about #_cnt(calc.round(_inp.h1.convert_faults_per_pass, digits: -2)). Resizing improved from #fix(_inp.base2.resize_s, 1)~s to #fix(_inp.h1.resize_s, 1)~s. Inside the passes of the timed runs the region attributed to host work improved from #fix(_io(_inp.base2), 1)~s to #fix(_io(_inp.h1), 1)~s. The improvement is [+34, -12] lines changed in the source code. // commit 57c6261
 
 ==== More buffers reused
 
-Following the same logic as the previous section, each native resolution image pass is also asking for about 2.4~GB of new host memory for other buffer data that could be utilized again. These are the plane buffer, the index map of the unreliable pixel anchors, the selected views, and copies of the depth and normal maps of the reference and of all source views. The second performance improvement attempt has the following changes:
+Following the same logic as the previous section, each native resolution image pass is also asking for about #fix(_inp.h2h12.fresh_gb_per_native_pass, 1)~GB of new host memory for other buffer data that could be utilized again. These are the plane buffer, the index map of the unreliable pixel anchors, the selected views, and copies of the depth and normal maps of the reference and of all source views. The second performance improvement attempt has the following changes:
 1. The plane array and the index maps are kept in the scene object and reallocated only when the size changes at each scale iteration.
 2. The host-side depth maps, normal maps, and selected view buffers are only read during the image pass, so the changes avoid copying them.
 3. The plane fill loop order is swapped so it walks the rows and columns in memory order.
 
-In the timed runs, the plane hypotheses decreased from 44.2~s to 11.5~s. The improvement is [+41, -21] lines changed in the source code. // 8bd5505
+In the timed runs, the plane hypotheses decreased from #fix(_inp.h1.planes_s, 1)~s to #fix(_inp.h2h12.planes_s, 1)~s. The improvement is [+41, -21] lines changed in the source code. // 8bd5505
 
 ==== Upscaling in parallel 
 
-All of the upscaling uses a shared templated function which is called multiple times such as for every depth map on initialization. A small improvement on top of it, which makes the rescaling loop parallel, improves the overall contribution from #fix(_inp.h2h12.upsample_s, 1)~s to #fix(_inp.h14.upsample_s, 1)~s. The improvement is only [+18, -10] lines changed in the source code. // src: numbers-input.json v.h2h12.upsample_s, v.h14.upsample_s
+All of the upscaling uses a shared templated function which is called multiple times such as for every depth map on initialization. A small improvement on top of it, which makes the rescaling loop parallel, improves the overall contribution from #fix(_inp.h2h12.upsample_s - _inp.h2h12.upsample_weak_s, 1)~s to #fix(_inp.h14.upsample_s - _inp.h14.upsample_weak_s, 1)~s. The improvement is only [+18, -10] lines changed in the source code. // src: numbers-input.json v.{h2h12,h14}.{upsample_s,upsample_weak_s}
 
 === Host-device data transfers
 
@@ -542,11 +544,11 @@ This performance improvement attempt has the following changes:
 3. The host-side plane hypothesis buffer is page-locked so that Direct Memory Access (DMA) between host and device is fully utilized.
 4. The host-side plane hypothesis unpacking loop is parallelized.
 
-These improvements cost only [+130, -22] lines of mostly boilerplate code while reducing the host-device data related runtime from 35.8~s to 7.0~s. The page-locked buffer allocation is more expensive (around +0.5~s); however, the overall improvements are still significant. // 816fae8
+These improvements cost only [+130, -22] lines of mostly boilerplate code while reducing the host-device data related runtime from #fix(_bus(_inp.h14), 1)~s to #fix(_bus(_inp.h3h6), 1)~s. The page-locked buffer allocation is more expensive (around +0.5~s); however, the overall improvements are still significant. // 816fae8
 
 === Efficient anchor search
 
-The core mechanism of APD-MVS is giving reliable anchor points for unreliable pixels on textureless areas. Searching for these anchors is the first step, and it is done by three kernels: *InitRandomStates* (10.7~s, 6%) gives every pixel its unique random generator, *FindNearestStrongPoint* (94.3~s, 55%) stores the nearest reliable pixel inside a $201 times 201$ window for each unreliable pixel, *GenNeighbours* (64.8~s, 38%) then walks up to 32 sectors around the pixel to find reliable pixels (#ref(<apd-mvs-overview>)). This section removes 90% of this part's runtime in five changes of class E0 (see #ref(<fig-perf-anchor-kernels>)).
+The core mechanism of APD-MVS is giving reliable anchor points for unreliable pixels on textureless areas. Searching for these anchors is the first step, and it is done by three kernels: *InitRandomStates* (10.7~s, 6%) gives every pixel its unique random generator, *FindNearestStrongPoint* (94.3~s, 56%) stores the nearest reliable pixel inside a $201 times 201$ window for each unreliable pixel, *GenNeighbours* (64.8~s, 38%) then walks up to 32 sectors around the pixel to find reliable pixels (#ref(<apd-mvs-overview>)). This section removes 90% of this part's runtime in five changes of class E0 (see #ref(<fig-perf-anchor-kernels>)).
 
 #place(auto, float: true, clearance: 22pt, perf-anchor-kernels-figure)
 
