@@ -5,6 +5,7 @@
 #let B = bench
 #let _f(key) = arm(key).f1_2cm
 #let _t(key) = arm(key).wall_total_s
+#assert(calc.abs(arm(k.acmm).x_cumvs / (12277.7 / 2140.4) - 1) < 0.02, message: "CUMVS speedup over ACMM no longer within 2% of the published 5.74x: reword")
 #let _sh(key, c) = arm(key).share.at(c)
 #let _st = B.front_steps
 #let _nb = B.native_vs_best_capped
@@ -12,7 +13,7 @@
 
 = Results <ch-results>
 
-The final benchmark evaluates the 10 selected methods and CUMVS(APD) with the protocol described in the benchmark dimensioning of #ref(<sec:bench-config>). The benchmark includes all ETH3D training scenes with five repeats per method to ensure statistical significance. CUMVS(APD) was included at two resolutions, once capped at 3200~px maximum image width, the setting that most methods use (_CUMVS(APD)~\@~3200_), and once at native resolution (_CUMVS(APD)~\@~native_) for comparison with its baseline, APD-MVS. During benchmarking, a total of 780 runs were carried out, of which 735 succeeded. The 45 failures are all HPM-MVS++ runs, caused by reaching the memory limit of the GPU (#ref(<sec:bench-resources>)). All per-scene values show the mean of the five repeats, unless stated otherwise. HPM-MVS++ completed only four scenes (_meadow_, _office_, _pipes_, _terrace_) and therefore it is compared on those scenes only. #ref(<table-bench-main>) collects the headline numbers of this section.
+The final benchmark evaluates the 10 selected methods and CUMVS(APD) with the protocol described in the benchmark dimensioning of #ref(<sec:bench-config>). The benchmark includes all ETH3D training scenes with five repeats per method and scene, so that every mean is reported with its #B.ci_level_pct% confidence interval. CUMVS(APD) was included at two resolutions, once capped at 3200~px maximum image width, the setting that most methods use (_CUMVS(APD)~\@~3200_), and once at native resolution (_CUMVS(APD)~\@~native_) for comparison with its baseline, APD-MVS. During benchmarking, a total of 780 runs were carried out, of which 735 succeeded. The 45 failures are all HPM-MVS++ runs, caused by reaching the memory limit of the GPU (#ref(<sec:bench-resources>)). All per-scene values show the mean of the five repeats, unless stated otherwise. HPM-MVS++ completed only four scenes (_meadow_, _office_, _pipes_, _terrace_) and therefore it is compared on those scenes only. #ref(<table-bench-main>) collects the headline numbers of this section.
 
 #place(auto, float: true, clearance: 22pt, bench-main-table)
 
@@ -45,7 +46,7 @@ The format converters (which the runtime excludes) add #fix(B.convert_python_ran
 #assert(B.facade_slowest_all)
 #assert(B.power_max == B.energy_min and arm(k.acmm).input_load_s > 3 * _t(k.cumvs).mean, message: "premise of the energy or input-loading sentence changed")
 
-The CUMVS reimplementation of ACMM is #times(arm(k.acmh).x_cumvs, 1) faster than ACMH and #times(arm(k.acmm).x_cumvs, 1) faster than ACMM, with a higher F1 than both. The results reproduce the CUMVS claims exactly @fixstars2025cumvs#footnote[If CUMVS's hardware claims are also correct, a further observation is that the NVIDIA GeForce RTX 5070 GPU performs overall 34% better than the NVIDIA GeForce RTX 3080 GPU.].
+The CUMVS reimplementation of ACMM is #times(arm(k.acmh).x_cumvs, 1) faster than ACMH and #times(arm(k.acmm).x_cumvs, 1) faster than ACMM, with a higher F1 than both. The results reproduce the F1-scores that CUMVS publishes for itself and for ACMM, and its published speedup of 5.7#sym.times over ACMM within 2% @fixstars2025cumvs.
 
 #bench-figure("bench-tradeoff",
   [Mean F1 at 2~cm against the total runtime over the #B.n_scenes scenes (log scale), with #B.ci_level_pct% intervals (smaller than the markers). Filled markers lie on the Pareto front. HPM-MVS++ is not shown.],
@@ -86,7 +87,7 @@ The host share is similar across the four ACM methods and smaller in MP-MVS and 
 #let _il(key) = arm(key).class_s.input_load
 #let _chain = (k.acmh, k.acmm, k.acmp, k.acmmp, k.mp)
 Cost mostly grows monotonically with quality if only the essential parts of the reconstruction are considered. MP-MVS reconstructs better than ACMM, ACMMP and HPM-MVS and its overall runs are shorter: it takes #pct(1 - _t(k.mp).mean / _t(k.acmmp).mean, 0) less total time than ACMMP. However, the saving is not in PatchMatch. The PatchMatch phase of MP-MVS takes #big(_pm(k.mp))~s against #big(_pm(k.acmmp))~s for ACMMP, #pct(_pm(k.mp) / _pm(k.acmmp) - 1, 0) more (#ref(<table-bench-phase-seconds>)). MP-MVS makes #arm(k.mp).passes_per_image passes per image where ACMMP makes #arm(k.acmmp).passes_per_image, so it loads its inputs less often, and input loading accounts for #pct((_il(k.acmmp) - _il(k.mp)) / (_t(k.acmmp).mean - _t(k.mp).mean), 0) of the difference between the two runtimes. The benchmark therefore reproduces the direction of the speedup stated for MP-MVS @mp_mvs (claimed 17% in depth map estimation) but locates it in the host code of the shared lineage and not as cheaper matching.
-Within the PatchMatch phase alone, time does rise with F1 from ACMH through ACMM, ACMP and ACMMP to MP-MVS, and from APD-MVS to DPE-MVS. The exception is #box[HPM-MVS], which spends #big(_pm(k.hpm))~s for a lower F1 than MP-MVS. PatchMatch is the phase that the optimizations of @sec:perf-prop could not remove, so it is the closest measured proxy for the algorithmic cost. Thus, comparing PatchMatch kernel times between algorithms is much more insightful.
+Within the PatchMatch phase alone, time does rise with F1 from ACMH through ACMM, ACMP and ACMMP to MP-MVS, and from APD-MVS to DPE-MVS. The exception is #box[HPM-MVS], which spends #big(_pm(k.hpm))~s for a lower F1 than MP-MVS. The PatchMatch phase leaves out the host-side overhead, so it is closer to the algorithmic cost than the total runtime, although it still contains implementation cost (#ref(<fig-bench-tradeoff-pm>)). Regardless, comparing methods using PatchMatch kernel times is closer to a realistic measure.
 #assert(_pm(k.mp) > _pm(k.acmmp) and _t(k.mp).mean < _t(k.acmmp).mean, message: "MP-MVS against ACMMP changed: rewrite the paragraph")
 #assert(range(_chain.len() - 1).all(i => _pm(_chain.at(i)) < _pm(_chain.at(i + 1)) and _f(_chain.at(i)).mean < _f(_chain.at(i + 1)).mean) and _pm(k.apd) < _pm(k.dpe) and _pm(k.hpm) > _pm(k.mp) and _f(k.hpm).mean < _f(k.mp).mean, message: "the PatchMatch-phase ordering changed: rewrite the paragraph")
 
