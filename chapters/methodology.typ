@@ -147,7 +147,7 @@ This section describes the evaluation of 10 MVS algorithms that were selected wi
 
 /*APDe-MVS, DVP-MVS were considered but not chosen*/ 
 
-The benchmark _forks_ the implementations and analyzes them through injected phase timers to gather as much information as possible. The algorithm implementations are treated as is with only essential and non-harmful deviations. Apart from the phase timers, the required changes are related to setup and compilation, described in #ref(<bench-system>).
+The benchmark _forks_ the implementations and analyzes them through injected phase timers. Apart from the timers, a fork carries only changes that make it build and run on the current toolchain and inside the harness, and a few repairs of crashes and memory errors. One change alters behavior on purpose. Seven of the methods write debug artifacts (intermediate depth maps and images) by default, so their forks add a flag, #box[`--no-debug-output`], which the benchmark sets. The upstream behavior stays the default of the binary. In a separate pilot, the debug output added 0.06--3.1% to the wall time. All changes are recorded per commit and described in #ref(<bench-system>).
 
 The benchmarking has two target measurements: runtime speed through *mean execution time*, and quality through ETH3D's *F1-score*.
 
@@ -228,7 +228,7 @@ A measurement bench is defined by a host system, a GPU and its driver, and a Doc
 
 The measurement system consists of a fork from each measured lineage algorithm's open-source implementation, published with the benchmark system @pelesz2026benchmark. All forks contain a byte-identical bench timer that times the different phases of the algorithms, according to @table-timing-measurements. The bench timer can be enabled by an environment variable. The forks in the ACM lineage already synchronize after every CUDA kernel launch, so no commit was required for measuring kernel timings. CUMVS is asynchronous by default for its initialization kernels, so a commit was required to make these synchronous. The effect is negligible, measured on _delivery_area_ at 3200~px on 5 runs, the synchronization cost at most 0.04~s per run (0.03% of the wall time).
 
-The measurement system creates a Docker image that contains all of the forks, ensuring that the environment matches between each method: CUDA 12.8 toolkit, clang-18 #box[C++] compiler, a statically linked OpenCV 4.12. All forks are compiled directly to native NVIDIA `sm_120` feature set. Furthermore, all forks keep their own defined compile flags: `-O3` on the host-side and `--use_fast_math --maxrregcount=128` on the device-side.
+The measurement system creates a Docker image that contains all of the forks, ensuring that the environment matches between each method: CUDA 12.8 toolkit, clang-18 #box[C++] compiler, a statically linked OpenCV 4.12. All forks are compiled directly to native NVIDIA `sm_120` feature set. Furthermore, every fork keeps its own compile flags. The lineage forks use `-O3` on the host side and #box[`--use_fast_math`] #box[`--maxrregcount=128`] on the device side. CUMVS uses `-O3` on the host side and the default device-side options.
 
 ==== Hardware
 
@@ -346,7 +346,7 @@ A _reliable_ pixel has a distinct cost minimum at its current depth and is updat
 
 *Adaptive patch deformation* finds the anchor points for unreliable pixels in three stages:
 1. _Nearest reliable pixel._ (@fig-perf-anchor-nearest) For every unreliable pixel $q$ it finds the nearest reliable pixel $cal(N)(q)$ by brute force, scanning a $201 times 201$ window around $q$. In essence, this step builds an acceleration structure for the search in the next stage.
-2. _Spoke search._ (@fig-perf-anchor-spokes) This step carries out the actual search for reliable pixels in all directions. It divides the surroundings of $p$ into $phi$ sectors. In each sector, it shoots probing rays in a random direction and tests pixels at different radii. A probe that finds an unreliable pixel returns $cal(N)(q)$ if $q$ lands in the sector, and otherwise returns $q$ for a reliable anchor.
+2. _Spoke search._ (@fig-perf-anchor-spokes) This step carries out the actual search for reliable pixels in all directions. It divides the surroundings of $p$ into $phi$ sectors. In each sector, it walks outward along the middle of the sector and probes a pixel $q$ at growing radii, with a small random jitter. The candidate of a probe is $q$ itself if $q$ is reliable and $cal(N)(q)$ otherwise, and the first candidate that lies inside the sector becomes the anchor candidate of that sector.
 3. _RANSAC filtering._ The goal of this step is to filter out anchor points that are from different surfaces, potentially due to occlusion. A RANSAC loop draws three anchor candidates whose image triangle contains $p$ and fits a plane to their 3D points. It counts the other candidates that fit onto this plane with $epsilon$ threshold as inliers, and the rest as outliers. The filtering step removes all candidates whose distance is larger than the tolerance to the winning plane and keeps the remaining inliers, at most eight, ordered by their distance to the plane with the three that defined it first. These are the anchors $A_p$ of the pixel.
 
 *Modified update for unreliable pixels.* Within an iteration, the reliable pixels are updated first, because the planes of the anchors are the candidates of the unreliable pixels. A second RANSAC loop then refits a plane to the updated 3D points of the anchors of each unreliable pixel. It again draws triples whose triangle contains $p$ and keeps the plane with the smallest summed distance to the remaining anchors. Unlike the fit of the anchor selection, which runs once per pass, this fit is repeated in every iteration, and its result, the _planar prior_ $pi_p$, serves as a hypothesis. Finally, the unreliable pixels are updated in red-black iterations. It differs from #ref(<alg:acmm-pixel>) in five respects:
@@ -675,7 +675,7 @@ The performance improvement attempt makes the fetch from the reference image lig
 
 ==== Skipping the source images of zero weight // b3fc14a +50,-10
 
-After its view selection, an update gives most source images a view weight of zero, and still evaluates the matching cost in all of them. Thus the third optimization attempt skips the evaluations whose cost is multiplied by zero and takes #pct(_p3.gain.weak_share, 1) off the update of the unreliable pixels. Skipping these evaluations leaves every score unchanged. // src: cards/K2.md §1, §6; data/kern-k2-vs-reftex-2.csv (weak: -delta_s / base_s)
+After its view selection, an update gives most source images a view weight of zero, and still evaluates the matching cost in all of them. Thus the third optimization attempt skips the evaluations whose cost is multiplied by zero and takes #pct(_p3.gain.weak_share, 1) off the update of the unreliable pixels. Skipping these evaluations leaves every score unchanged up to floating-point rounding (class E1). // src: cards/K2.md §1, §6; data/kern-k2-vs-reftex-2.csv (weak: -delta_s / base_s)
 
 #place(auto, float: true, clearance: 22pt, perf-prop-zero-figure)
 
