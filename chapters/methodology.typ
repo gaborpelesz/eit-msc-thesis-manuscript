@@ -136,7 +136,7 @@
 This chapter introduces the core contributions of this thesis. First, #ref(<sec:methodology-benchmarking>) describes a benchmarking process that evaluates state-of-the-art MVS algorithms. It defines the configuration, the exact metrics measured, the process to find out the number of necessary repeats, and the measurement system and hardware configuration. Following the rigorous benchmarking, #ref(<sec:methodology-cumvs-baseline>) examines APD-MVS and describes its integration into CUMVS, a production-ready third-party environment. The resulting integration serves as the baseline for performance optimizations that the thesis explores in #ref(<sec:methodology-cumvs-apd-perf>). The output of the integration and optimization is CUMVS(APD). The implementation improves the runtime #calc.round(_sp.mean)#sym.times over the APD-MVS baseline, with a negligible (positive) change in quality.
 
 
-== Benchmarking the state-of-the-art <sec:methodology-benchmarking>
+== Benchmarking system <sec:methodology-benchmarking>
 
 This section describes the evaluation of 10 MVS algorithms that were selected with the following considerations: all selected algorithms build on the same concepts of PatchMatch-based stereo reconstruction (#ref(<sec:bg-pm-mvs>)) and all but CUMVS, which has no paper and no leaderboard entry, are top performers on the ETH3D leaderboard @eth3d_leaderboard (#ref(<sec:bench-config>)) at the time of writing. Furthermore, they all provide access to an open-source implementation on GitHub which was crucial for evaluating implementation performance and reproducing published results. The selected methods follow the lineage, described in #ref(<sec:literature_review-acm-lineage>), and contain:
 - ACM family (ACMH, ACMP, ACMM, ACMMP): they establish the foundation on top of Gipuma that successors build upon.
@@ -220,7 +220,7 @@ $ n^* = min { n >= 5 : t_(0.975, n-1) dot s / (sqrt(n) dot overline(Y)) <= E } $
 The results for the 15 runs are shown in #ref(<fig-dimensioning-run-statistics>). The suggested minimum number of repetitions for the dimensioning is 30; however, 15 runs across all of the methods already take over 44 hours. During the dimensioning measurements there were 10 slow runs that were hit by CPU clock frequency changes or other unknown machine-related effects. With these omitted, $n = 5$ would land most of the results in $±1%$ of the mean wall time. Considering the already conducted amount of runs, this thesis accepts $5$ as a good estimate and will run the final benchmarking with this many repeats.
 
 
-=== Measurement system <bench-system>
+=== Measurement target <bench-system>
 
 A measurement bench is defined by a host system, a GPU and its driver, and a Docker image containing a pinned evaluator and forked methods with pinned commits.
 
@@ -335,7 +335,7 @@ Thus, ACMH defines a voting scheme where a source image is likely to be drawn if
 
 
 
-=== APD-MVS <apd-mvs-overview>
+=== APD-MVS algorithm overview <apd-mvs-overview>
 
 APD-MVS @apd is an extension of ACMM @acmh_acmm focusing on textureless regions as its main contribution. It inherits the image-level view selection, the image pyramid multi-scale scheme, and the photometric and geometric PatchMatch passes. It claims that the main problem of traditional PatchMatch is the fixed window size where, in the case of a textureless region, the cost profile does not have a distinct minimum around the true depth @apd. Therefore, APD-MVS assigns every pixel a _reliability_ state and updates the reliable and unreliable pixels separately.
 
@@ -491,7 +491,7 @@ In total, input preprocessing, initialization kernel, propagation, and finalizat
 
 #kernel-breakdown-table
 
-== CUMVS(APD) performance optimizations <sec:methodology-cumvs-apd-perf>
+== CUMVS(APD) performance optimization <sec:methodology-cumvs-apd-perf>
 
 #let _aa = json("../generated/perf-4.3/derived/aa-margin.json")
 #let _aa_t = _aa.arms.find(a => a.key == "seednoise").tols.find(t => t.tol == _aa.decides)

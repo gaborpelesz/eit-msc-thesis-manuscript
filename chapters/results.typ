@@ -100,7 +100,7 @@ Within the PatchMatch phase alone, time does rise with F1 from ACMH through ACMM
 #assert(_pf == (k.acmh, k.cumvs, k.acmmp, k.mp, k.oursnat, k.dpe) and _pm(k.cumvs) < _pm(k.acmm) and _pm(k.oursnat) < _pm(k.apd), message: "the PatchMatch-phase front changed: rewrite the paragraph")
 
 
-== Memory <sec:bench-resources>
+== Memory usage <sec:bench-resources>
 
 #let _hp = B.hpmpp
 #assert(arm(k.acmmp).peak_dev_scene == arm(k.acmm).peak_dev_scene and arm(k.ours3200).peak_dev_scene == arm(k.acmm).peak_dev_scene and arm(k.oursnat).peak_dev_scene == arm(k.dpe).peak_dev_scene)
