@@ -71,7 +71,7 @@
     edge("hpm.east",   "hpmpp.west", "fork")
     edge("acmm.east",  "apd.west",   "credited")
     edge("apd.east",   "apde.west",  "fork")
-    edge("apd.east",   "dpe.west",   "credited")
+    edge("apd.east",   "dpe.west",   "fork")
     edge("apd.south",  "dvp.west",   "fork", via: (at(4, -2.0),))
     edge("dvp.east",   "dvppp.west", "fork")
     edge("gip.south",  "tsar.west",  "fork", via: (at(0, -2.8),))
